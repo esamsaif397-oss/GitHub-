@@ -1622,6 +1622,12 @@ function tryPickup() {
         return;
       }
     }
+    if (!cityGate.userData.open && Math.hypot(S.pos.x - cityGate.position.x, S.pos.z - cityGate.position.z) < 5.5) {
+      const nG = cityRecords.filter(v => v.userData.taken).length;
+      Voices.say('voice', nG < 3
+        ? 'البوابة مقفلة. السجلات ' + nG + ' من 3. اتبع العلامة المضيئة.'
+        : 'البوابة انفتحت. اعبر الآن!', 2600);
+    }
     if (cityGate.userData.open && Math.hypot(S.pos.x - cityGate.position.x, S.pos.z - cityGate.position.z) < 4.5) {
       startChapter3();
       return;
@@ -1647,6 +1653,12 @@ function tryPickup() {
         updateHud();
         return;
       }
+    }
+    if (!kingdomGate.userData.open && Math.hypot(S.pos.x - kingdomGate.position.x, S.pos.z - kingdomGate.position.z) < 5.5) {
+      const nK = kingdomRecords.filter(v => v.userData.taken).length;
+      Voices.say('voice', nK < 3
+        ? 'البوابة مقفلة. السجلات ' + nK + ' من 3. اتبع العلامة المضيئة.'
+        : 'البوابة انفتحت. اعبر الآن!', 2600);
     }
     if (kingdomGate.userData.open && Math.hypot(S.pos.x - kingdomGate.position.x, S.pos.z - kingdomGate.position.z) < 4.5) {
       startChapter4();

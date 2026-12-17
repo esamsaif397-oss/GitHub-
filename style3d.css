@@ -308,3 +308,18 @@ body.cine #cine-skip { display: block; }
 #finale .fw { font-size: 64px; letter-spacing: 16px; color: #d8d8d8; text-shadow: 0 0 50px rgba(255,255,255,.25); font-weight: 700; }
 #finale .fe { font-size: 18px; color: #666; letter-spacing: 2px; }
 #finale.hidden { display: none; }
+
+/* ---------- activation lock ---------- */
+#actlock { position:fixed; inset:0; z-index:999; background:#000; display:flex; align-items:center; justify-content:center; }
+#actlock.hidden { display:none; }
+#actlock .al-box { text-align:center; padding:40px; }
+#actlock .al-title { font-size:52px; letter-spacing:10px; color:#c22; text-shadow:0 0 40px rgba(200,0,0,.5); font-weight:700; margin-bottom:14px; }
+#actlock .al-sub { font-size:16px; color:#888; letter-spacing:2px; margin-bottom:24px; }
+#actlock #al-code { width:180px; padding:12px; font-size:28px; letter-spacing:12px; text-align:center; background:#111; border:1px solid #444; color:#eee; outline:none; }
+#actlock #al-code:focus { border-color:#c22; }
+#actlock #al-code.shake { animation:al-shake .4s; }
+#actlock #al-btn { display:block; margin:18px auto 0; padding:10px 40px; font-size:16px; background:#200; border:1px solid #c22; color:#e88; cursor:pointer; letter-spacing:3px; }
+#actlock #al-btn:hover { background:#311; }
+#actlock #al-btn:disabled { opacity:.4; cursor:default; }
+#actlock #al-msg { margin-top:14px; font-size:14px; color:#c44; min-height:20px; }
+@keyframes al-shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 50%{transform:translateX(8px)} 75%{transform:translateX(-5px)} }

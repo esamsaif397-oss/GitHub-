@@ -15,6 +15,15 @@
 </script>
 </head>
 <body>
+<div id="actlock" class="hidden">
+  <div class="al-box">
+    <div class="al-title">YOU'RE DEAD</div>
+    <div class="al-sub">أدخل رمز التفعيل</div>
+    <input id="al-code" type="password" inputmode="numeric" maxlength="4" autocomplete="off" />
+    <button id="al-btn">تفعيل</button>
+    <div id="al-msg"></div>
+  </div>
+</div>
 <canvas id="c"></canvas>
 
 <div id="hud" class="hidden">
@@ -127,6 +136,28 @@
 <script src="voices.js"></script>
 <script src="cinematic.js"></script>
 <script src="controls.js"></script>
+<script>
+(function(){
+  function h(str){var x=2166136261;for(var i=0;i<str.length;i++){x^=str.charCodeAt(i);x=Math.imul(x,16777619)>>>0;}return x.toString(16);}
+  var fp=h(navigator.userAgent+'|'+screen.width+'x'+screen.height+'|'+(Intl.DateTimeFormat().resolvedOptions().timeZone||'')+'|'+navigator.language);
+  var want=h('0256'+fp);
+  var el=document.getElementById('actlock'),inp=document.getElementById('al-code'),btn=document.getElementById('al-btn'),msg=document.getElementById('al-msg');
+  var tries=0,lockUntil=+(localStorage.getItem('yd_lock')||0);
+  function unlock(){el.classList.add('hidden');}
+  if(localStorage.getItem('yd_act')===want){unlock();return;}
+  el.classList.remove('hidden');
+  if(Date.now()<lockUntil){msg.textContent='مقفل مؤقتًا — حاول بعد '+Math.ceil((lockUntil-Date.now())/1000)+' ثانية';btn.disabled=true;var t=setInterval(function(){if(Date.now()>=lockUntil){btn.disabled=false;msg.textContent='';clearInterval(t);}},1000);}
+  function go(){
+    if(Date.now()<lockUntil)return;
+    if(inp.value==='0256'){localStorage.setItem('yd_act',want);localStorage.removeItem('yd_lock');unlock();return;}
+    tries++;inp.value='';msg.textContent='رمز خاطئ';
+    inp.classList.add('shake');setTimeout(function(){inp.classList.remove('shake');},400);
+    if(tries>=5){lockUntil=Date.now()+60000;localStorage.setItem('yd_lock',String(lockUntil));msg.textContent='محاولات كثيرة — القفل 60 ثانية';btn.disabled=true;var t2=setInterval(function(){if(Date.now()>=lockUntil){btn.disabled=false;msg.textContent='';tries=0;clearInterval(t2);}},1000);}
+  }
+  btn.addEventListener('click',go);
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter')go();});
+})();
+</script>
 <script type="module" src="main3d.js"></script>
 </body>
 </html>
