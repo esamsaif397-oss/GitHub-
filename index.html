@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YOU'RE DEAD — Blackwood Forest 3D</title>
+<link rel="stylesheet" href="style3d.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="grain"></div>
+  <div id="crosshair"></div>
+  <div id="objective"></div>
+  <div id="stats">
+    <div id="hp-wrap"><span>❤️</span><div id="hp-bar"><div id="hp-fill"></div></div></div>
+    <div id="battery-wrap"><span>🔋</span><div id="battery-bar"><div id="battery-fill"></div></div></div>
+    <div id="pages">📜 0 / 5</div>
+    <div id="bottles">🍾 0 (Q للرمي)</div>
+    <div id="ammo" class="hidden">🔫 0</div>
+    <div id="zb" class="hidden">⚡ ZERO BREAKER: 0</div>
+    <div id="state-tag">🧍 واقف</div>
+  </div>
+  <div id="pickup-hint" class="hidden">E</div>
+  <div id="vignette"></div>
+  <div id="waypoint" class="hidden"><span id="waypoint-arrow">⬆</span><span id="waypoint-dist">0 م</span></div>
+  <div id="subtitle" class="hidden"></div>
+  <div id="pad-tag" class="hidden"></div>
+  <div id="touch-ui" class="hidden">
+    <div id="joy"><div id="joy-knob"></div></div>
+    <div id="btns">
+      <div class="tbtn" data-act="E">E</div>
+      <div class="tbtn" data-act="Q">🍾</div>
+      <div class="tbtn" data-act="F">🔋</div>
+      <div class="tbtn" data-act="C">🚶</div>
+      <div class="tbtn" data-act="V">🎥</div>
+      <div class="tbtn small" data-act="map">🗺️</div>
+      <div class="tbtn" data-act="shoot">🔫</div>
+      <div class="tbtn wide" data-act="run">جري</div>
+    </div>
+  </div>
+</div>
+
+<div id="map-overlay" class="hidden">
+  <div id="map-panel">
+    <h2>🗺️ خريطة الغابة</h2>
+    <canvas id="map-canvas"></canvas>
+    <div class="map-legend">
+      <span>📜 صفحة</span><span>🔋 بطارية</span><span>🍾 زجاجة</span>
+      <span>🟠 اختباء</span><span>🔵 حفظ</span><span>🏛️ البوابة</span><span>🔺 أنت</span>
+    </div>
+    <div class="map-close">M / Select للإغلاق</div>
+  </div>
+</div>
+
+<div id="note-overlay" class="hidden">
+  <div id="note-paper">
+    <div id="note-text"></div>
+    <div class="note-close">E / نقرة للإغلاق</div>
+  </div>
+</div>
+
+<div id="start" class="screen">
+  <h1>YOU'RE DEAD</h1>
+  <p class="chapter">الفصل صفر — BLACKWOOD FOREST</p>
+  <p class="story">
+    إيثان يدخل الباب الحجري… ويستيقظ في قلب الغابة.<br>
+    الأشجار تتحرك، والضباب لا ينفد، وشخصية سوداء تنتظرك بينهما.<br>
+    اجمع <b>٥ صفحات</b> من القصة، وابقَ بعيداً عن نظره.<br>
+    <b>الكشاف يجمّده</b>… لكن بطاريته تنفد.
+  </p>
+  <button id="btn-start">ادخل الغابة</button>
+  <button id="btn-continue" class="hidden">أكمل من آخر حفظ 💾</button>
+  <div class="controls-help">
+    <span>WASD — المشي</span>
+    <span>الماوس — النظر</span>
+    <span>Shift — الجري</span>
+    <span>C — زحف (هادئ)</span>
+    <span>E — تفاعل / اختباء</span>
+    <span>Q — ارمِ زجاجة للتشتيت</span>
+    <span>Space / RT / 🔫 — أطلق (يوقف الوحش)</span>
+    <span>F — الكشاف (يجذبه!)</span>
+    <span>V — منظور ثالث</span>
+    <span>Esc — إيقاف</span>
+    <span>M — خريطة الغابة</span>
+    <span>🎮 يد PS5 / Xbox / Switch — تعمل تلقائياً (العصا=حركة، A=تفاعل، B=زحف، X=زجاجة، Y=منظور، RB=كشاف، Select=خريطة، Start=إيقاف)</span>
+    <span>📱 الجوال: عصا افتراضية يسار + اسحب يمين الشاشة للنظر — تدعم يد بلوتوث</span>
+  </div>
+  <p class="small dim">يجب استخدام headphones 🎧 — الصوت جزء من الرعب</p>
+</div>
+
+<div id="death" class="screen hidden">
+  <h1 class="red">لقد وجدك</h1>
+  <p>الغابة لا تنسى. والصفحات ما زالت هناك.</p>
+  <button id="btn-load">عد لآخر حفظ 💾</button>
+  <button id="btn-retry">ابدأ من جديد</button>
+</div>
+
+<div id="win" class="screen hidden">
+  <h1 class="green">البوابة الحجرية</h1>
+  <p class="story">
+    الباب ينفتح على ممر مظلم…<br>
+    صوت من العمق: <b>«أهلاً بك في THE FORGOTTEN WORLD.»</b><br>
+    يتبعها الفصل الأول: ASHEN VILLAGE…
+  </p>
+  <button id="btn-again">العب مجدداً</button>
+</div>
+
+<div id="pause" class="screen hidden">
+  <h1>إيقاف مؤقت</h1>
+  <button id="btn-resume">استئناف</button>
+</div>
+
+<div id="finale" class="hidden"><div class="fw"></div><div class="fe"></div></div>
+<script src="audio3d.js"></script>
+<script src="voices-data.js"></script>
+<script src="ai-art.js"></script>
+<script src="voices.js"></script>
+<script src="cinematic.js"></script>
+<script src="controls.js"></script>
+<script type="module" src="main3d.js"></script>
+</body>
+</html>
