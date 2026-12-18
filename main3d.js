@@ -1216,16 +1216,16 @@ function updateHud() {
     const n = kingdomRecords.filter(l => l.userData.taken).length;
     hud.obj.textContent = n < 3 ? `سجلات المملكة — ${n} / 3` : 'البوابة انفتحت — نحو البحيرة!';
   } else hud.obj.textContent = OBJ[S.chapter] || '…';
-  hud.pages.textContent = `📜 ${S.pages} / 5`;
-  hud.bottles.textContent = `🍾 ${S.bottles} (Q للرمي)`;
+  hud.pages.innerHTML = `<svg class="ic"><use href="#ic-scroll"/></svg> ${S.pages} / 5`;
+  hud.bottles.innerHTML = `<svg class="ic"><use href="#ic-bottle"/></svg> ${S.bottles} (Q للرمي)`;
   hud.batt.style.width = S.battery + '%';
   hud.batt.style.background = S.battery < 25 ? '#c02020' : 'linear-gradient(90deg,#d8b93a,#ffe97a)';
-  hud.state.textContent = (S.crouch ? '🚶 زحف' : S.third ? '🎥 منظور ثالث' : '🧍 واقف');
+  hud.state.innerHTML = (S.crouch ? '<svg class="ic"><use href="#ic-crouch"/></svg> زحف' : S.third ? '<svg class="ic"><use href="#ic-cam"/></svg> منظور ثالث' : '<svg class="ic"><use href="#ic-stand"/></svg> واقف');
   hud.hp.style.width = Math.max(0, S.hp) + '%';
   hud.hp.style.background = S.hp < 35 ? '#c02020' : 'linear-gradient(90deg,#a83a3a,#e05555)';
-  hud.ammo.textContent = `🔫 ${S.ammo}`;
+  hud.ammo.innerHTML = `<svg class="ic"><use href="#ic-pistol"/></svg> ${S.ammo}`;
   hud.ammo.classList.toggle('hidden', !S.hasGun);
-  hud.zb.textContent = `⚡ ZERO BREAKER: ${S.zb}`;
+  hud.zb.innerHTML = `<svg class="ic"><use href="#ic-bolt"/></svg> ZERO BREAKER: ${S.zb}`;
   hud.zb.classList.toggle('hidden', S.zb <= 0);
 }
 
@@ -1719,7 +1719,7 @@ function tryPickup() {
     S.hasGun = true;
     S.ammo += 6;
     AudioSys.pickup();
-    flashMsg('🔫 مسدس + 6 طلقات — أبطئ الوحش، لا تقتله');
+    flashMsg('مسدس + 6 طلقات — أبطئ الوحش، لا تقتله');
     Voices.say('ethan', 'مسدس! طلقات محدودة… أستخدمها بحكمة.', 400);
     updateHud();
     return;
@@ -1731,7 +1731,7 @@ function tryPickup() {
       a.visible = false;
       S.ammo += 4;
       AudioSys.pickup();
-      flashMsg('🔫 +4 ذخيرة');
+      flashMsg('+4 ذخيرة');
       updateHud();
       return;
     }
@@ -1741,7 +1741,7 @@ function tryPickup() {
     S.zb = 15;
     AudioSys.pickup();
     AudioSys.beam();
-    flashMsg('⚡ ZERO BREAKER — 15 شحنة!');
+    flashMsg('ZERO BREAKER — 15 شحنة!');
     Voices.say('monster', 'ماذا؟! أين وجدت ذلك؟!');
     Voices.say('ethan', 'يبدو أنك تعرف هذا الشيء.', 2800);
     updateHud();
@@ -1980,7 +1980,7 @@ function shoot() {
     if (BOSS.active) {
       BOSS.hp -= 12;
       AudioSys.zap();
-      flashMsg(`⚡ ZERO BREAKER — ${S.zb} شحنة`);
+      flashMsg(`ZERO BREAKER — ${S.zb} شحنة`);
       if (BOSS.hp <= 0) bossDefeated();
     }
     updateHud();
@@ -2300,10 +2300,10 @@ function updatePlayer(dt) {
   if (!hint) for (const b of bottleMeshes) if (!b.userData.taken && b.position.distanceTo(S.pos) < 2.2) { hint = 'E — التقط زجاجة (Q للرمي)'; break; }
   if (!hint) for (const t of tables) if (Math.hypot(S.pos.x - t.x, S.pos.z - t.z) < 2.4) { hint = 'E — اختبئ تحت الطاولة'; break; }
   if (!hint) for (const tw of typewriters) if (Math.hypot(S.pos.x - tw.x, S.pos.z - tw.z) < 2.4) { hint = 'E — 💾 احفظ عند آلة الكاتبة'; break; }
-  if (!hint && !gunMesh.userData.taken && gunMesh.position.distanceTo(S.pos) < 2.4) hint = 'E — التقط المسدس 🔫';
-  if (!hint) for (const h of herbMeshes) if (!h.userData.taken && h.position.distanceTo(S.pos) < 2.2) { hint = 'E — عشبة شفاء (+30 ❤️)'; break; }
+  if (!hint && !gunMesh.userData.taken && gunMesh.position.distanceTo(S.pos) < 2.4) hint = 'E — التقط المسدس <svg class="ic"><use href="#ic-pistol"/></svg>';
+  if (!hint) for (const h of herbMeshes) if (!h.userData.taken && h.position.distanceTo(S.pos) < 2.2) { hint = 'E — عشبة شفاء (+30 <svg class="ic"><use href="#ic-heart"/></svg>)'; break; }
   if (!hint) for (const a of ammoMeshes) if (!a.userData.taken && a.position.distanceTo(S.pos) < 2.2) { hint = 'E — صندوق ذخيرة'; break; }
-  if (!hint && zeroBreaker.visible && S.zb === 0 && Math.hypot(S.pos.x - zeroBreaker.position.x, S.pos.z - zeroBreaker.position.z) < 2.6) hint = 'E — ⚡ التقط ZERO BREAKER';
+  if (!hint && zeroBreaker.visible && S.zb === 0 && Math.hypot(S.pos.x - zeroBreaker.position.x, S.pos.z - zeroBreaker.position.z) < 2.6) hint = 'E — التقط ZERO BREAKER <svg class="ic"><use href="#ic-bolt"/></svg>';
   if (S.chapter === 1) {
     if (!hint) for (const l of villageLogs) if (!l.userData.taken && l.position.distanceTo(S.pos) < 2.6) { hint = 'E — اقرأ سجل الناجين'; break; }
     if (!hint && exitPortal.userData.open && Math.hypot(S.pos.x - exitPortal.position.x, S.pos.z - exitPortal.position.z) < 4.5) hint = 'E — اعبر بوابة الرماد';
@@ -2459,7 +2459,7 @@ function updateBoss(dt) {
     zeroBreaker.visible = true;
     zeroBreaker.position.set(B.pos.x + (B.final ? -11 : 12), 1.6, B.pos.z + 2);
     Voices.say('ethan', 'ما هذا؟… شيء يلمع في الساحة!', 300);
-    flashMsg('⚡ ظهرت ZERO BREAKER — التقطها!');
+    flashMsg('ظهرت ZERO BREAKER — التقطها!');
     AudioSys.zap();
   }
   if (B.phase === 3 && !B.enraged) {

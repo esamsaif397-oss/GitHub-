@@ -15,6 +15,78 @@
 </script>
 </head>
 <body>
+<svg id="icon-defs" xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <defs>
+    <linearGradient id="g-metal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c8ccd2"/><stop offset=".45" stop-color="#7d848e"/><stop offset="1" stop-color="#3a3f46"/>
+    </linearGradient>
+    <linearGradient id="g-glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a7a52"/><stop offset=".5" stop-color="#2a4a30"/><stop offset="1" stop-color="#122415"/>
+    </linearGradient>
+    <linearGradient id="g-amber" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe97a"/><stop offset="1" stop-color="#d8912a"/>
+    </linearGradient>
+    <linearGradient id="g-red" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e05555"/><stop offset="1" stop-color="#7a1a1a"/>
+    </linearGradient>
+    <linearGradient id="g-paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d8c9a0"/><stop offset="1" stop-color="#8a7a55"/>
+    </linearGradient>
+  </defs>
+  <symbol id="ic-pistol" viewBox="0 0 48 48">
+    <rect x="3" y="15" width="36" height="9" rx="1.5" fill="url(#g-metal)"/>
+    <rect x="3" y="24" width="15" height="3.5" rx="1" fill="url(#g-metal)"/>
+    <rect x="33" y="11" width="3" height="4" fill="url(#g-metal)"/>
+    <path d="M26 24l-4.5 15a3 3 0 0 0 3 3.8h6.5L37 24z" fill="url(#g-metal)"/>
+    <path d="M21 27.5a7.5 7.5 0 0 0 7 5h4.6l-1.2 3.5h-4a11 11 0 0 1-10-8.5z" fill="url(#g-metal)" opacity=".85"/>
+  </symbol>
+  <symbol id="ic-bottle" viewBox="0 0 48 48">
+    <rect x="20" y="2" width="8" height="5" rx="1.5" fill="url(#g-glass)"/>
+    <path d="M21 6h6v4c0 2 0 4-1 6 5 3 8 8 8 14v10a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V30c0-6 3-11 8-14-1-2-1-4-1-6z" fill="url(#g-glass)"/>
+    <path d="M18 30c0-5 2-9 5-11" stroke="rgba(255,255,255,.45)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="ic-torch" viewBox="0 0 48 48">
+    <rect x="5" y="20" width="22" height="8" rx="2.5" fill="url(#g-metal)"/>
+    <path d="M27 15l5 3v12l-5 3z" fill="url(#g-metal)"/>
+    <path d="M33 19l11 5-11 5z" fill="url(#g-amber)" opacity=".85"/>
+  </symbol>
+  <symbol id="ic-crouch" viewBox="0 0 48 48">
+    <circle cx="31" cy="10" r="5" fill="url(#g-metal)"/>
+    <path d="M31 16l-9 3-7 8 4.5 3.5 5.5-6 4 2 1.5 11h6l-1.5-14 4-2.5z" fill="url(#g-metal)"/>
+    <path d="M14 41h20v3H14z" fill="url(#g-metal)" opacity=".7"/>
+  </symbol>
+  <symbol id="ic-cam" viewBox="0 0 48 48">
+    <circle cx="14" cy="11" r="5.5" fill="url(#g-metal)"/>
+    <circle cx="26" cy="11" r="5.5" fill="url(#g-metal)"/>
+    <rect x="5" y="18" width="24" height="17" rx="3" fill="url(#g-metal)"/>
+    <path d="M29 22l13-6.5v17L29 26z" fill="url(#g-metal)"/>
+  </symbol>
+  <symbol id="ic-map" viewBox="0 0 48 48">
+    <path d="M5 11l13-4 12 4 13-4v30l-13 4-12-4-13 4z" fill="url(#g-paper)"/>
+    <path d="M18 7v30M30 11v30" stroke="rgba(40,30,15,.55)" stroke-width="1.6" fill="none"/>
+    <path d="M11 20l4 2M23 16l4 2M35 24l4 2" stroke="#7a1a1a" stroke-width="1.8" fill="none"/>
+  </symbol>
+  <symbol id="ic-scroll" viewBox="0 0 48 48">
+    <rect x="11" y="9" width="26" height="30" rx="2" fill="url(#g-paper)"/>
+    <circle cx="11" cy="24" r="4.5" fill="url(#g-paper)"/>
+    <circle cx="37" cy="24" r="4.5" fill="url(#g-paper)"/>
+    <path d="M17 17h14M17 23h14M17 29h9" stroke="#5a4a30" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="ic-bolt" viewBox="0 0 48 48">
+    <path d="M27 3L9 27h10l-4 18 20-26H24z" fill="url(#g-amber)"/>
+  </symbol>
+  <symbol id="ic-heart" viewBox="0 0 48 48">
+    <path d="M24 42S5 30 5 16.5C5 9.5 10.5 5 16.5 5c3.2 0 6.2 1.4 7.5 4 1.3-2.6 4.3-4 7.5-4C37.5 5 43 9.5 43 16.5 43 30 24 42 24 42z" fill="url(#g-red)"/>
+  </symbol>
+  <symbol id="ic-stand" viewBox="0 0 48 48">
+    <circle cx="24" cy="8" r="5.5" fill="url(#g-metal)"/>
+    <path d="M24 15c-6.5 0-10 4.5-10 11v10h5.5l1 9h7l1-9H34V26c0-6.5-3.5-11-10-11z" fill="url(#g-metal)"/>
+  </symbol>
+  <symbol id="ic-run" viewBox="0 0 48 48">
+    <path d="M10 6l13 15-13 15h9l13-15L19 6z" fill="url(#g-amber)"/>
+    <path d="M25 6l13 15-13 15h9l13-15L34 6z" fill="url(#g-amber)" opacity=".55"/>
+  </symbol>
+</svg>
 <canvas id="c"></canvas>
 
 <div id="hud" class="hidden">
@@ -22,13 +94,13 @@
   <div id="crosshair"></div>
   <div id="objective"></div>
   <div id="stats">
-    <div id="hp-wrap"><span>❤️</span><div id="hp-bar"><div id="hp-fill"></div></div></div>
-    <div id="battery-wrap"><span>🔋</span><div id="battery-bar"><div id="battery-fill"></div></div></div>
-    <div id="pages">📜 0 / 5</div>
-    <div id="bottles">🍾 0 (Q للرمي)</div>
-    <div id="ammo" class="hidden">🔫 0</div>
-    <div id="zb" class="hidden">⚡ ZERO BREAKER: 0</div>
-    <div id="state-tag">🧍 واقف</div>
+    <div id="hp-wrap"><svg class="ic"><use href="#ic-heart"/></svg><div id="hp-bar"><div id="hp-fill"></div></div></div>
+    <div id="battery-wrap"><svg class="ic"><use href="#ic-torch"/></svg><div id="battery-bar"><div id="battery-fill"></div></div></div>
+    <div id="pages"><svg class="ic"><use href="#ic-scroll"/></svg> 0 / 5</div>
+    <div id="bottles"><svg class="ic"><use href="#ic-bottle"/></svg> 0 (Q للرمي)</div>
+    <div id="ammo" class="hidden"><svg class="ic"><use href="#ic-pistol"/></svg> 0</div>
+    <div id="zb" class="hidden"><svg class="ic"><use href="#ic-bolt"/></svg> ZERO BREAKER: 0</div>
+    <div id="state-tag"><svg class="ic"><use href="#ic-stand"/></svg> واقف</div>
   </div>
   <div id="pickup-hint" class="hidden">E</div>
   <div id="vignette"></div>
@@ -39,13 +111,13 @@
     <div id="joy"><div id="joy-knob"></div></div>
     <div id="btns">
       <div class="tbtn" data-act="E">E</div>
-      <div class="tbtn" data-act="Q">🍾</div>
-      <div class="tbtn" data-act="F">🔋</div>
-      <div class="tbtn" data-act="C">🚶</div>
-      <div class="tbtn" data-act="V">🎥</div>
-      <div class="tbtn small" data-act="map">🗺️</div>
-      <div class="tbtn" data-act="shoot">🔫</div>
-      <div class="tbtn wide" data-act="run">جري</div>
+      <div class="tbtn" data-act="Q"><svg class="ic"><use href="#ic-bottle"/></svg></div>
+      <div class="tbtn" data-act="F"><svg class="ic"><use href="#ic-torch"/></svg></div>
+      <div class="tbtn" data-act="C"><svg class="ic"><use href="#ic-crouch"/></svg></div>
+      <div class="tbtn" data-act="V"><svg class="ic"><use href="#ic-cam"/></svg></div>
+      <div class="tbtn small" data-act="map"><svg class="ic"><use href="#ic-map"/></svg></div>
+      <div class="tbtn" data-act="shoot"><svg class="ic"><use href="#ic-pistol"/></svg></div>
+      <div class="tbtn wide" data-act="run"><svg class="ic"><use href="#ic-run"/></svg><span>جري</span></div>
     </div>
   </div>
 </div>
