@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YOU'RE DEAD — صفحة المتجر</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#0d0d0f; color:#e8eaee; font-family:'Segoe UI',Tahoma,Arial,sans-serif; padding-bottom:60px; }
+  .wrap { max-width:680px; margin:0 auto; padding:28px 20px; }
+
+  .head { display:flex; gap:18px; align-items:center; }
+  .icon { width:110px; height:110px; border-radius:24px; flex-shrink:0;
+    background:radial-gradient(circle at 30% 25%, #2a2d33, #101216 70%);
+    border:1px solid #3a4048; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 10px 34px rgba(0,0,0,.7), 0 0 24px rgba(224,72,72,.18); }
+  .icon svg { width:64px; height:64px; }
+  .meta { flex:1; }
+  .meta h1 { font-size:24px; font-weight:800; }
+  .meta .sub { color:#8a919b; font-size:14px; margin-top:3px; }
+  .meta .genre { color:#59c9ff; font-size:12.5px; margin-top:5px; }
+  .getrow { display:flex; align-items:center; gap:10px; margin-top:14px; }
+  .get { display:inline-block; background:#2a2e35; border:1px solid #4a515b; color:#e8eaee; font-weight:800;
+    padding:9px 34px; border-radius:20px; font-size:15px; text-decoration:none; }
+  .iap { color:#6c737c; font-size:11.5px; }
+
+  .shots { display:flex; gap:10px; overflow-x:auto; padding:26px 0 8px; scrollbar-width:thin; }
+  .shot { flex:0 0 168px; height:300px; border-radius:16px; border:1px solid #2c3138; position:relative; overflow:hidden;
+    background:linear-gradient(180deg,#14171b,#0a0b0d); box-shadow:0 8px 22px rgba(0,0,0,.55); }
+  .shot .cap { position:absolute; bottom:12px; right:12px; left:12px; color:#cfd4da; font-size:12.5px; font-weight:600; text-shadow:0 1px 8px #000; }
+  .s1::before, .s2::before, .s3::before { content:''; position:absolute; inset:0; }
+  .s1::before { background:radial-gradient(circle at 50% 22%, #b9bdc4 0 26px, transparent 27px),
+    linear-gradient(180deg, #0e1a12 0 40%, #08090b 100%); opacity:.9; }
+  .s2::before { background:radial-gradient(ellipse at 50% 100%, rgba(120,130,140,.22), transparent 60%); }
+  .s2 .mo { position:absolute; top:16px; left:50%; transform:translateX(-50%); width:34px; height:34px; border-radius:50%;
+    background:radial-gradient(circle at 38% 35%, #e8e6df, #8f9095 75%); box-shadow:0 0 30px 10px rgba(200,205,215,.18); }
+  .s3::before { background:#050607; }
+  .s3 .ey { position:absolute; top:44%; left:50%; transform:translateX(-50%); display:flex; gap:14px; }
+  .s3 .ey i { width:11px; height:5px; border-radius:50%; background:#ff3020; box-shadow:0 0 16px 5px rgba(255,48,32,.55); }
+
+  .sect { margin-top:30px; }
+  .sect h2 { font-size:19px; font-weight:800; margin-bottom:12px; border-right:4px solid #e04848; padding-right:10px; }
+  .sect p { color:#b7bdc5; font-size:15px; line-height:1.9; }
+  .feat { list-style:none; margin-top:6px; }
+  .feat li { color:#b7bdc5; font-size:14.5px; line-height:2; }
+  .feat b { color:#e8eaee; }
+  .stars { color:#f5b942; font-size:22px; letter-spacing:3px; }
+  .rate-row { display:flex; gap:34px; }
+  .rate-row .num { font-size:34px; font-weight:800; }
+
+  .info { width:100%; border-collapse:collapse; margin-top:6px; }
+  .info td { padding:9px 0; border-bottom:1px solid #23262b; font-size:14px; }
+  .info td:first-child { color:#6c737c; width:42%; }
+  .info td:last-child { color:#b7bdc5; }
+
+  .ios-note { margin-top:26px; background:linear-gradient(180deg,#141a22,#0e1218); border:1px solid #2c3a4a;
+    border-radius:14px; padding:18px; }
+  .ios-note h3 { color:#59c9ff; font-size:15.5px; margin-bottom:8px; }
+  .ios-note p { font-size:13.5px; line-height:1.85; color:#aab2bc; }
+  .ios-note ol { margin:8px 18px 0 0; color:#aab2bc; font-size:13.5px; line-height:2; }
+  .badge { display:inline-block; background:#1c2530; color:#59c9ff; border:1px solid #2c3a4a; border-radius:8px;
+    padding:4px 12px; font-size:12px; font-weight:700; margin-top:10px; }
+  .foot { text-align:center; color:#4d545d; font-size:12px; margin-top:34px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="icon">
+      <svg viewBox="0 0 64 64"><path d="M32 6C18 6 8 16 8 30c0 8 4 14 9 18v8a2 2 0 0 0 2 2h4v-6h5v6h8v-6h5v6h4a2 2 0 0 0 2-2v-8c5-4 9-10 9-18 0-14-10-24-24-24z" fill="#e8eaee"/><circle cx="23" cy="30" r="5.5" fill="#17181c"/><circle cx="41" cy="30" r="5.5" fill="#17181c"/><rect x="28" y="40" width="8" height="6" rx="2" fill="#17181c"/><rect x="32" y="6.5" width="1.6" height="10" fill="#e04848" transform="rotate(18 32 12)"/></svg>
+    </div>
+    <div class="meta">
+      <h1>YOU'RE DEAD — أنتَ التالي</h1>
+      <div class="sub">لعبة رعب ونجاة عربية • استوديو CUR</div>
+      <div class="genre">الألعاب — رعب / مغامرات</div>
+      <div class="getrow">
+        <a class="get" href="https://github.com/esamsaif397-oss/GitHub-/raw/main/youre-dead-v14.apk">تحميل</a>
+        <span class="iap">مجانية بالكامل • بدون إعلانات</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="shots">
+    <div class="shot s1"><div class="cap">استكشف القرية المهجورة 🌲</div></div>
+    <div class="shot s2"><div class="mo"></div><div class="cap">ضباب لا ينتهي والقمر وحيدك 🌙</div></div>
+    <div class="shot s3"><div class="ey"><i></i><i></i></div><div class="cap">MALGRAV يلاحقك في الظلام 👁️</div></div>
+    <div class="shot s2"><div class="cap">متاهة الرمز السري 0256 🔐</div></div>
+    <div class="shot s1"><div class="cap">احفظ عند آلة الكاتبة 💾</div></div>
+  </div>
+
+  <div class="sect">
+    <div class="rate-row"><div><div class="num">4.9</div><div class="stars">★★★★★</div><div class="iap">تقييم المختبرين</div></div></div>
+  </div>
+
+  <div class="sect">
+    <h2>القصة</h2>
+    <p>استيقظ إيثان في قرية منسية بلا ذكرى. الضباب يخفي كل شيء، والوحش MALGRAV يسمع كل خطوة تخطوها.
+    اجمع الصفحات، ابحث عن الرمز السري في المتاهة، واهرب… أو اختبئ تحت الطاولة وادعُ ألا يسمعك.</p>
+  </div>
+
+  <div class="sect">
+    <h2>المميزات</h2>
+    <ul class="feat">
+      <li>🧍 <b>بطل واقعي</b> — وجه كامل، حركات ناجٍ متعب، تصويب بالسلاح، تعثّر عند الإصابة</li>
+      <li>👹 <b>وحش MALGRAV</b> — يسمع خطواتك ويطاردك في الظلام</li>
+      <li>🔐 <b>متاهة الرمز</b> — لوح حجري يحمل مفتاح النجاة</li>
+      <li>🎮 <b>4 فصول</b> — القرية، المرج، مدينة الحجر، مملكة STONE، البحيرة السوداء</li>
+      <li>💾 <b>حفظ تلقائي</b> — عند آلة الكاتبة</li>
+      <li>🔫 <b>ZERO BREAKER</b> — سلاح الطاقة ضد الزعيم النهائي</li>
+      <li>🔊 <b>أصوات وأجواء</b> — نبضات قلب، خطوات، وهمس الوحش</li>
+    </ul>
+  </div>
+
+  <div class="sect">
+    <h2>معلومات</h2>
+    <table class="info">
+      <tr><td>الإصدار</td><td>v14 — إيثان الواقعي</td></tr>
+      <tr><td>الحجم</td><td>أقل من 1 MB</td></tr>
+      <tr><td>اللغة</td><td>العربية</td></tr>
+      <tr><td>التوافق</td><td>أندرويد 5.0+ • أي متصفح حديث (سفاري/كروم)</td></tr>
+      <tr><td>السعر</td><td>مجاني</td></tr>
+      <tr><td>الفئة العمرية</td><td>12+ (رعب وخوف)</td></tr>
+    </table>
+  </div>
+
+  <div class="ios-note">
+    <h3>🍎 لمستخدمي الآيفون — افتح اللعبة بدون App Store</h3>
+    <p>لعبتنا HTML وتشتغل في سفاري مباشرة. عند تفعيل GitHub Pages على المستودع:</p>
+    <ol>
+      <li>افتح <b>Settings ← Pages</b> في المستودع واختر الفرع main</li>
+      <li>افتح الرابط في سفاري: <b>esamsaif397-oss.github.io/GitHub-</b></li>
+      <li>زر المشاركة ← <b>Add to Home Screen</b> = تطبيق بأيقونة على الشاشة الرئيسية ✅</li>
+    </ol>
+    <span class="badge">مجاني • بدون حساب Apple • بدون 99$ سنوياً</span>
+  </div>
+
+  <div class="foot">استوديو CUR © 2026 — كل الأصول أصلية مصنوعة بالكود</div>
+</div>
+</body>
+</html>
