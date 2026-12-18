@@ -1622,13 +1622,12 @@ $('set-search').onclick = () => {
 $('set-save').onclick = saveAdminSettings;
 $('set-close').onclick = () => { $('settings').classList.add('hidden'); setScreens('start'); };
 
-const SETTINGS = { search: true, fixedCode: '' };
+const SETTINGS = { search: true, fixedCode: '0256' };
 try { Object.assign(SETTINGS, JSON.parse(localStorage.getItem('yd_set') || '{}')); } catch (e) {}
 function saveAdminSettings() {
   const v = $('set-code').value.trim();
-  if (v && v === '0256') { $('set-msg').textContent = '0256 رمز المدير — لا يوضع في المتاهة'; return; }
   if (v && !/^\d{4}$/.test(v)) { $('set-msg').textContent = 'الرمز يجب أن يكون 4 أرقام'; return; }
-  SETTINGS.fixedCode = v;
+  SETTINGS.fixedCode = v || '0256';
   try { localStorage.setItem('yd_set', JSON.stringify(SETTINGS)); } catch (e) {}
   $('settings').classList.add('hidden');
   setScreens('start');
