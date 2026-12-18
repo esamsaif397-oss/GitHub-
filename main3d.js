@@ -42,7 +42,7 @@ const S = {
   pos: new THREE.Vector3(0, TUNE.EYE_STAND, 60),
   bob: 0, stepT: 0,
   battery: 100, torch: true,
-  hp: 100, ammo: 0, hasGun: false, zb: 0,
+  hp: 100, ammo: 0, hasGun: false, zb: 0, _aimT: 0,
   pages: 0, bottles: 0,
   crouch: false, hiding: false, hideTable: null,
   third: false,
@@ -2176,6 +2176,7 @@ function shoot() {
     AudioSys.beam();
     muzzleLight.intensity = 40;
     _muzzleT = 0.14;
+    S._aimT = 0.5;
     if (BOSS.active) {
       BOSS.hp -= 12;
       AudioSys.zap();
@@ -2191,6 +2192,7 @@ function shoot() {
   AudioSys.bang();
   muzzleLight.intensity = 20;
   _muzzleT = 0.1;
+  S._aimT = 0.5;
   camera.getWorldDirection(_dir);
   if (BOSS.active) {
     const to = new THREE.Vector3().subVectors(BOSS.pos, S.pos);
@@ -2479,18 +2481,37 @@ function updatePlayer(dt) {
   torch.intensity = S.torch ? 40 + Math.random() * 8 : 0;
   torch.distance = 30 + (S.battery / 100) * 18;
 
+  if (S._aimT > 0) S._aimT -= dt;
   ethan.position.set(S.pos.x, 0, S.pos.z);
   ethan.rotation.y = S.yaw + Math.PI;
   ethan.visible = S.third;
   if (S.third) {
-    const sw = moving ? Math.sin(S.bob * 1.05) * 0.6 : 0;
-    ethanLimbs.legL.rotation.x = sw;
-    ethanLimbs.legR.rotation.x = -sw;
-    ethanLimbs.armL.rotation.x = -sw * 0.8;
-    ethanLimbs.armR.rotation.x = sw * 0.8;
-    const br = Math.sin(performance.now() * 0.0017) * 0.014;
+    const t = performance.now() * 0.001;
+    const isMoving = !!moving;
+    const hurt = S.hp < 35;
+    const aimB = Math.max(0, Math.min(1, (S._aimT || 0) / 0.25));
+    const amp = S.crouch ? 0.4 : run ? 0.95 : hurt ? 0.38 : 0.6;
+    const ph = isMoving ? Math.sin(S.bob * 1.05) : 0;
+    const lean = isMoving ? (run ? 0.09 : 0.04) : 0;
+    const sway = hurt ? Math.sin(t * 2.4) * 0.035 : 0;
+    const breathe = Math.sin(t * 1.6) * 0.012;
+    ethanLimbs.legL.rotation.x = ph * amp + (S.crouch ? 0.45 : 0);
+    ethanLimbs.legR.rotation.x = -ph * amp - (S.crouch ? 0.1 : 0);
+    ethanLimbs.legL.rotation.z = -sway * 0.6;
+    ethanLimbs.legR.rotation.z = -sway * 0.6;
+    const armSwing = (isMoving ? -ph * amp * 0.75 : 0) * (1 - aimB);
+    ethanLimbs.armL.rotation.x = armSwing - breathe - aimB * 1.15 + (S.crouch ? 0.25 : 0);
+    ethanLimbs.armL.rotation.z = 0.12 + aimB * 0.5 + sway * 0.5;
+    ethanLimbs.armR.rotation.x = -armSwing + breathe - aimB * 1.5;
+    ethanLimbs.armR.rotation.z = -0.12 - aimB * 0.12 - sway * 0.5;
+    ethan.rotation.x = lean + (hurt ? Math.sin(t * 3.1) * 0.02 : 0);
+    ethan.rotation.z = sway;
+    ethan.position.y = S.crouch ? -0.28 : 0;
+    const br = Math.sin(t * 1.7) * 0.012;
     ethan.scale.set(1 + br, 1 + br * 0.4, 1 + br);
   } else {
+    ethan.rotation.x = 0; ethan.rotation.z = 0;
+    ethan.position.y = 0;
     ethan.scale.set(1, 1, 1);
   }
 
