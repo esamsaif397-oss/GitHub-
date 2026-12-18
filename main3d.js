@@ -197,6 +197,7 @@ function barkTexture() {
     if (Math.hypot(x, z + 130) < 12) continue;
     if (Math.hypot(x, z + 162) < 32) continue;
     if (Math.hypot(x - 172, z - 112) < 34) continue;
+    if (Math.abs(x + 45) < 19 && Math.abs(z - 40) < 19) continue;
     const s = 0.7 + Math.random() * 0.9;
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * Math.PI * 2);
     sc.set(s, s * (0.8 + Math.random() * 0.5), s);
@@ -237,7 +238,7 @@ function barkTexture() {
 {
   const yAxis = new THREE.Vector3(0, 1, 0);
   const mat4 = new THREE.Matrix4(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(), pos = new THREE.Vector3();
-  const clearZones = [[0, -40, 8], [0, -90, 10], [0, -130, 12], [0, -162, 32], [172, 112, 34]];
+  const clearZones = [[0, -40, 8], [0, -90, 10], [0, -130, 12], [0, -162, 32], [172, 112, 34], [-45, 40, 21]];
   function spots(n, minTreeDist) {
     const out = [];
     let guard = 0;
@@ -294,6 +295,109 @@ function barkTexture() {
   const bushGeo = new THREE.IcosahedronGeometry(0.5, 0);
   bushGeo.scale(1, 0.55, 1);
   inst(bushGeo, new THREE.MeshStandardMaterial({ color: 0x1c160e, roughness: 1, flatShading: true }), spots(110, 1.2), (x, z) => place(x, z, Math.random() * 6.28, 0.7 + Math.random() * 1.1, 0.12));
+}
+
+/* ---------- the lost-code maze (west of spawn) ---------- */
+const MAZE = { code: '0000', pos: null, tctx: null, tex: null };
+function updateCodeTablet() {
+  if (!MAZE.tctx) return;
+  const c = MAZE.tctx;
+  c.fillStyle = '#26282e';
+  c.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 40; i++) {
+    c.fillStyle = 'rgba(255,255,255,' + (Math.random() * 0.05).toFixed(3) + ')';
+    c.fillRect(Math.random() * 256, Math.random() * 256, 22, 3);
+  }
+  c.textAlign = 'center';
+  c.shadowColor = '#ffc85a';
+  c.shadowBlur = 26;
+  c.fillStyle = '#ffe08a';
+  c.font = 'bold 84px monospace';
+  c.fillText(MAZE.code, 128, 148);
+  c.shadowBlur = 8;
+  c.fillStyle = '#c9a86a';
+  c.font = '22px monospace';
+  c.fillText('الرمز', 128, 212);
+  MAZE.tex.needsUpdate = true;
+}
+{
+  const N = 5, CS = 6, cx0 = -45 - (N * CS) / 2, cz0 = 40 - (N * CS) / 2;
+  const passE = Array.from({ length: N }, () => Array(N - 1).fill(false));
+  const passS = Array.from({ length: N - 1 }, () => Array(N).fill(false));
+  const seen = Array.from({ length: N }, () => Array(N).fill(false));
+  const stack = [[2, 4]];
+  seen[4][2] = true;
+  while (stack.length) {
+    const [x, z] = stack[stack.length - 1];
+    const opts = [];
+    if (x > 0 && !seen[z][x - 1]) opts.push([x - 1, z, 'E']);
+    if (x < N - 1 && !seen[z][x + 1]) opts.push([x + 1, z, 'E']);
+    if (z > 0 && !seen[z - 1][x]) opts.push([x, z - 1, 'S']);
+    if (z < N - 1 && !seen[z + 1][x]) opts.push([x, z + 1, 'S']);
+    if (!opts.length) { stack.pop(); continue; }
+    const [nx, nz, dir] = opts[(Math.random() * opts.length) | 0];
+    if (dir === 'E') passE[z][Math.min(x, nx)] = true; else passS[Math.min(z, nz)][x] = true;
+    seen[nz][nx] = true;
+    stack.push([nx, nz]);
+  }
+  const segs = [];
+  for (let x = 0; x < N; x++) for (let z = 0; z <= N; z++) {
+    if (z === N && x === 2) continue;
+    if (z === 0 || z === N || !passS[z - 1][x]) segs.push([cx0 + (x + 0.5) * CS, cz0 + z * CS, CS, 0.8]);
+  }
+  for (let z = 0; z < N; z++) for (let x = 0; x <= N; x++) {
+    if (x === 0 || x === N || !passE[z][x - 1]) segs.push([cx0 + x * CS, cz0 + (z + 0.5) * CS, 0.8, CS]);
+  }
+  const walls = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1, 2.9, 1),
+    new THREE.MeshStandardMaterial({ color: 0x1f241c, roughness: 1 }),
+    segs.length);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pv = new THREE.Vector3();
+  segs.forEach(([wx, wz, sx, sz], i) => {
+    q.identity();
+    sc.set(sx, 1, sz);
+    pv.set(wx, 1.45, wz);
+    m4.compose(pv, q, sc);
+    walls.setMatrixAt(i, m4);
+    const long = Math.max(sx, sz);
+    for (let d = -long / 2 + 0.6; d <= long / 2 - 0.6; d += 1.2) {
+      TREES.push(sx > sz ? { x: wx + d, z: wz, r: 0.62 } : { x: wx, z: wz + d, r: 0.62 });
+    }
+  });
+  walls.instanceMatrix.needsUpdate = true;
+  scene.add(walls);
+  const dist = Array.from({ length: N }, () => Array(N).fill(-1));
+  dist[4][2] = 0;
+  const bq = [[2, 4]];
+  while (bq.length) {
+    const [x, z] = bq.shift();
+    if (x > 0 && passE[z][x - 1] && dist[z][x - 1] < 0) { dist[z][x - 1] = dist[z][x] + 1; bq.push([x - 1, z]); }
+    if (x < N - 1 && passE[z][x] && dist[z][x + 1] < 0) { dist[z][x + 1] = dist[z][x] + 1; bq.push([x + 1, z]); }
+    if (z > 0 && passS[z - 1][x] && dist[z - 1][x] < 0) { dist[z - 1][x] = dist[z][x] + 1; bq.push([x, z - 1]); }
+    if (z < N - 1 && passS[z][x] && dist[z + 1][x] < 0) { dist[z + 1][x] = dist[z][x] + 1; bq.push([x, z + 1]); }
+  }
+  let bx = 2, bz = 4, bd = -1;
+  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) if (dist[z][x] > bd) { bd = dist[z][x]; bx = x; bz = z; }
+  const px = cx0 + (bx + 0.5) * CS, pz = cz0 + (bz + 0.5) * CS;
+  MAZE.pos = { x: px, z: pz };
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.3, 0.35),
+    new THREE.MeshStandardMaterial({ color: 0x3a3d44, roughness: 1 }));
+  slab.position.set(px, 1.15, pz);
+  const cv = document.createElement('canvas');
+  cv.width = 256; cv.height = 256;
+  MAZE.tctx = cv.getContext('2d');
+  MAZE.tex = new THREE.CanvasTexture(cv);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.6),
+    new THREE.MeshBasicMaterial({ map: MAZE.tex }));
+  face.position.set(px, 1.35, pz + 0.19);
+  const glow = new THREE.PointLight(0xffc85a, 3, 9);
+  glow.position.set(px, 2, pz + 1);
+  const beam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.5, 0.5, 12, 10, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xffc85a, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+  beam.position.set(cx0 + 2.5 * CS, 6, cz0 + N * CS);
+  scene.add(slab, face, glow, beam);
+  updateCodeTablet();
 }
 
 /* ---------- stone gate ---------- */
@@ -1216,6 +1320,7 @@ function updateHud() {
     const n = kingdomRecords.filter(l => l.userData.taken).length;
     hud.obj.textContent = n < 3 ? `سجلات المملكة — ${n} / 3` : 'البوابة انفتحت — نحو البحيرة!';
   } else hud.obj.textContent = OBJ[S.chapter] || '…';
+  if (S.prologue) hud.obj.textContent = 'اعثر على لوح الرمز في المتاهة — غرب البداية';
   hud.pages.innerHTML = `<svg class="ic"><use href="#ic-scroll"/></svg> ${S.pages} / 5`;
   hud.bottles.innerHTML = `<svg class="ic"><use href="#ic-bottle"/></svg> ${S.bottles} (Q للرمي)`;
   hud.batt.style.width = S.battery + '%';
@@ -1499,9 +1604,48 @@ document.addEventListener('pointerlockchange', () => {
 });
 $('note-overlay').addEventListener('click', () => { if (S.mode === 'note') closeNote(); });
 
-$('btn-start').onclick = () => startGame(false);
+$('btn-start').onclick = () => openCodeGate();
 $('btn-continue').onclick = () => startGame(true);
 $('btn-controls').onclick = playControlsCine;
+$('cl-btn').onclick = checkCode;
+$('cl-search').onclick = startPrologue;
+$('cl-code').addEventListener('keydown', e => { if (e.key === 'Enter') checkCode(); });
+
+function openCodeGate() {
+  S.mazeCode = String(1000 + Math.floor(Math.random() * 9000));
+  MAZE.code = S.mazeCode;
+  updateCodeTablet();
+  ['start', 'death', 'win', 'pause'].forEach(id => $(id).classList.add('hidden'));
+  $('hud').classList.add('hidden');
+  $('codelock').classList.remove('hidden');
+  $('cl-code').value = '';
+  $('cl-msg').textContent = '';
+  S.mode = 'codelock';
+  AudioSys.init();
+  AudioSys.resume();
+  if (document.pointerLockElement) document.exitPointerLock();
+  Voices.say('voice', 'الرمز مخبأ في المتاهة… وهم يبحثون عنك أيضاً.', 1200);
+}
+
+function checkCode() {
+  const v = $('cl-code').value.trim();
+  if (v === S.mazeCode) {
+    $('codelock').classList.add('hidden');
+    S.prologue = false;
+    startGame(false);
+    Voices.say('voice', 'عرفتَ الرمز… والآن هم يعرفون أنك هنا. اركض.', 2400);
+  } else {
+    $('cl-msg').textContent = 'رمز خاطئ — الرمز مخبأ في المتاهة غرب البداية';
+    $('cl-code').value = '';
+  }
+}
+
+function startPrologue() {
+  $('codelock').classList.add('hidden');
+  S.prologue = true;
+  startGame(false);
+  flashMsg('اعثر على لوح الرمز في المتاهة — غرب البداية، اتبع شعاع الضوء');
+}
 $('btn-retry').onclick = () => startGame(false);
 $('btn-load').onclick = () => startGame(true);
 $('btn-again').onclick = () => startGame(false);
@@ -1585,6 +1729,13 @@ function startGame(fromSave) {
   S._saidLow = false; S._saidFreeze = false;
   S.pos.set(0, TUNE.EYE_STAND, 60); S.yaw = 0; S.pitch = 0; S.yawT = 0; S.pitchT = 0;
 
+  if (S.prologue) {
+    S.pos.set(-45, TUNE.EYE_STAND, 64);
+    MONSTER.obj.visible = false;
+    MONSTER.state = 'dormant';
+    BOSS.obj.visible = false;
+  }
+
   if (fromSave && (S.saved || restoreLocal())) {
     loadSaved();
   }
@@ -1602,7 +1753,7 @@ function startGame(fromSave) {
     else Voices.say('ethan', 'عدت… يجب أن أنهي ما بدأته.', 1200);
   };
 
-  if (!fromSave && !S._seenIntro) {
+  if (!fromSave && !S._seenIntro && !S.prologue) {
     S._seenIntro = true;
     ethan.visible = true;
     setScreens(null);
@@ -1651,6 +1802,22 @@ function resume() {
 /* ---------- pickups & interactions ---------- */
 function tryPickup() {
   if (S.hiding) { unhide(); return; }
+
+  if (S.prologue && MAZE.pos && Math.hypot(S.pos.x - MAZE.pos.x, S.pos.z - MAZE.pos.z) < 2.6) {
+    AudioSys.page();
+    flashMsg('وجدته! الرمز ' + MAZE.code.split('').join(' ') + ' — أدخله في البوابة');
+    S.prologue = false;
+    MONSTER.obj.visible = true;
+    MONSTER.state = 'wander';
+    MONSTER.pos.set(0, 0, -40);
+    $('codelock').classList.remove('hidden');
+    $('cl-code').value = MAZE.code;
+    $('cl-msg').textContent = '';
+    S.mode = 'codelock';
+    if (document.pointerLockElement) document.exitPointerLock();
+    Voices.say('voice', 'قرأتَ الرمز… لكن ضجيجك لفت انتباههم.', 1500);
+    return;
+  }
 
   for (const t of tables) {
     if (Math.hypot(S.pos.x - t.x, S.pos.z - t.z) < 2.4) { hideUnder(t); return; }
@@ -2101,6 +2268,7 @@ function hearRadius() {
 
 function updateMonster(dt) {
   const m = MONSTER;
+  if (m.state === 'dormant') return;
   const toP = new THREE.Vector3().subVectors(S.pos, m.pos);
   toP.y = 0;
   const d = toP.length();
@@ -2295,6 +2463,7 @@ function updatePlayer(dt) {
   }
 
   let hint = '';
+  if (S.prologue && MAZE.pos && Math.hypot(S.pos.x - MAZE.pos.x, S.pos.z - MAZE.pos.z) < 2.6) hint = 'E — اقرأ لوح الرمز';
   for (const p of pageMeshes) if (!p.userData.taken && p.position.distanceTo(S.pos) < 2.6) { hint = 'E — التقط الصفحة'; break; }
   if (!hint) for (const b of batteryMeshes) if (!b.userData.taken && b.position.distanceTo(S.pos) < 2.2) { hint = 'E — التقط البطارية'; break; }
   if (!hint) for (const b of bottleMeshes) if (!b.userData.taken && b.position.distanceTo(S.pos) < 2.2) { hint = 'E — التقط زجاجة (Q للرمي)'; break; }

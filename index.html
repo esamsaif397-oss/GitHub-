@@ -89,6 +89,19 @@
 </svg>
 <canvas id="c"></canvas>
 
+<div id="codelock" class="hidden">
+  <div class="cl-box">
+    <div class="cl-title">الرمز المفقود</div>
+    <div class="cl-sub">هم يبحثون عنك… وأنت ابحث عن الرمز.<br>الرمز مخبأ في المتاهة — غرب نقطة البداية — اتبع شعاع الضوء.</div>
+    <input id="cl-code" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="• • • •">
+    <div class="cl-row">
+      <button id="cl-btn" type="button">تحقق</button>
+      <button id="cl-search" type="button"><svg class="ic"><use href="#ic-torch"/></svg> ادخل الغابة للبحث</button>
+    </div>
+    <div id="cl-msg"></div>
+  </div>
+</div>
+
 <div id="hud" class="hidden">
   <div id="grain"></div>
   <div id="crosshair"></div>
@@ -167,6 +180,7 @@
     <span>M — خريطة الغابة</span>
     <span>🎮 يد PS5 / Xbox / Switch — تعمل تلقائياً (العصا=حركة، A=تفاعل، B=زحف، X=زجاجة، Y=منظور، RB=كشاف، Select=خريطة، Start=إيقاف)</span>
     <span>📱 الجوال: عصا افتراضية يسار + اسحب يمين الشاشة للنظر — تدعم يد بلوتوث</span>
+    <span>الرمز المفقود — اللعبة تبدأ برمز مخبأ في المتاهة غرب البداية</span>
   </div>
   <p class="small dim">يجب استخدام headphones 🎧 — الصوت جزء من الرعب</p>
 </div>

@@ -337,3 +337,15 @@ body.cine #cine-skip { display: block; }
 #finale .fe { font-size: 18px; color: #666; letter-spacing: 2px; }
 #finale.hidden { display: none; }
 
+
+/* ---------- lost-code gate ---------- */
+#codelock { position:fixed; inset:0; z-index:120; background:radial-gradient(ellipse at center, rgba(8,9,12,.9), rgba(0,0,0,.97)); display:flex; align-items:center; justify-content:center; }
+#codelock.hidden { display:none; }
+.cl-box { text-align:center; padding:44px 56px; background:linear-gradient(180deg, rgba(30,33,38,.92), rgba(10,11,14,.96)); border:1px solid #4a5058; border-top-color:#7d848e; box-shadow:0 0 60px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.08); max-width:92vw; }
+.cl-title { font-size:38px; color:#ffc85a; letter-spacing:6px; text-shadow:0 0 30px rgba(255,200,90,.35); font-weight:700; margin-bottom:12px; }
+.cl-sub { font-size:15px; color:#9aa0a8; line-height:1.9; margin-bottom:24px; }
+#cl-code { width:190px; padding:12px; font-size:30px; letter-spacing:14px; text-align:center; background:#0c0d10; border:1px solid #4a5058; color:#ffe08a; outline:none; direction:ltr; }
+#cl-code:focus { border-color:#ffc85a; box-shadow:0 0 18px rgba(255,200,90,.25); }
+.cl-row { display:flex; gap:12px; justify-content:center; margin-top:20px; flex-wrap:wrap; }
+.cl-row button { display:flex; align-items:center; gap:8px; }
+#cl-msg { margin-top:14px; font-size:14px; color:#d05a4a; min-height:20px; }
