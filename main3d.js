@@ -577,8 +577,8 @@ const ethan = new THREE.Group();
 const ethanLimbs = {};
 {
   const skin = new THREE.MeshStandardMaterial({ color: 0xd6b391, roughness: 0.95 });
-  const jacket = new THREE.MeshStandardMaterial({ color: 0x46586e, roughness: 0.85 });
-  const jacketDark = new THREE.MeshStandardMaterial({ color: 0x35445a, roughness: 0.9 });
+  const jacket = new THREE.MeshStandardMaterial({ color: 0x1b1d21, roughness: 0.85 });
+  const jacketDark = new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.9 });
   const shirt = new THREE.MeshStandardMaterial({ color: 0x2a2d33, roughness: 1 });
   const jeans = new THREE.MeshStandardMaterial({ color: 0x39496b, roughness: 1 });
   const boots = new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 0.8 });
@@ -611,18 +611,18 @@ const ethanLimbs = {};
   head.position.y = 2.06;
   head.scale.set(0.95, 1.05, 0.98);
   const hair = new THREE.Mesh(
-    new THREE.SphereGeometry(0.245, 14, 10, 0, Math.PI * 2, 0, Math.PI / 1.75),
+    new THREE.SphereGeometry(0.235, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2.2),
     hairMat);
-  hair.position.y = 2.07;
-  hair.scale.set(1.02, 1, 1.02);
+  hair.position.y = 2.085;
+  hair.scale.set(1.03, 0.9, 1.03);
   const sideburnL = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.1, 0.06), hairMat);
   sideburnL.position.set(-0.21, 2.02, -0.02);
   const sideburnR = sideburnL.clone(); sideburnR.position.x = 0.21;
-  const stubble = new THREE.Mesh(
-    new THREE.SphereGeometry(0.225, 14, 10, 0, Math.PI * 2, Math.PI * 0.46, Math.PI * 0.5),
-    new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: 1 }));
-  stubble.position.set(0, 2.03, -0.03);
-  stubble.scale.set(0.97, 0.9, 0.98);
+  const beard = new THREE.Mesh(
+    new THREE.SphereGeometry(0.228, 14, 10, 0, Math.PI * 2, Math.PI * 0.4, Math.PI * 0.6),
+    new THREE.MeshStandardMaterial({ color: 0x4a3826, roughness: 1 }));
+  beard.position.set(0, 2.02, -0.03);
+  beard.scale.set(0.98, 0.95, 0.99);
   const nose = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.1, 6), skin);
   nose.position.set(0, 2.03, -0.23); nose.rotation.x = -Math.PI / 2;
   const eyeWhiteL = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), white);
@@ -663,7 +663,7 @@ const ethanLimbs = {};
   const strapR = strapL.clone(); strapR.position.x = 0.16;
 
   ethan.add(torso, zipper, collarB, collarF, shirtV, abdomen, belt, buckle,
-    neck, head, hair, sideburnL, sideburnR, stubble, nose,
+    neck, head, hair, sideburnL, sideburnR, beard, nose,
     eyeWhiteL, irisL, eyeWhiteR, irisR, browL, browR,
     thighL, thighR, calfL, calfR, bootL, bootR, pack, strapL, strapR);
   ethanLimbs.armL = new THREE.Group(); ethanLimbs.armL.position.set(-0.42, 1.78, 0);
