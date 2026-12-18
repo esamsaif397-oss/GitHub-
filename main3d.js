@@ -10,6 +10,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /* ---------- story pages ---------- */
 const PAGES = [
@@ -230,6 +231,69 @@ function barkTexture() {
     flies.setMatrixAt(i, m);
   }
   scene.add(flies);
+}
+
+/* ---------- scenery v3: dead trees, stumps, graves, ruins, bushes ---------- */
+{
+  const yAxis = new THREE.Vector3(0, 1, 0);
+  const mat4 = new THREE.Matrix4(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(), pos = new THREE.Vector3();
+  const clearZones = [[0, -40, 8], [0, -90, 10], [0, -130, 12], [0, -162, 32], [172, 112, 34]];
+  function spots(n, minTreeDist) {
+    const out = [];
+    let guard = 0;
+    while (out.length < n && guard++ < n * 60) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 10 + Math.random() * 185;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r - 40;
+      if (clearZones.some(c => Math.hypot(x - c[0], z - c[1]) < c[2])) continue;
+      if (TREES.some(t => Math.hypot(x - t.x, z - t.z) < t.r + minTreeDist)) continue;
+      out.push([x, z]);
+    }
+    return out;
+  }
+  function place(x, z, ry, s, y) {
+    quat.setFromAxisAngle(yAxis, ry);
+    scl.set(s, s, s);
+    pos.set(x, y, z);
+    mat4.compose(pos, quat, scl);
+  }
+  function inst(geo, mat, pts, fn) {
+    const im = new THREE.InstancedMesh(geo, mat, pts.length);
+    pts.forEach((p, i) => { fn(p[0], p[1]); im.setMatrixAt(i, mat4); });
+    im.instanceMatrix.needsUpdate = true;
+    scene.add(im);
+  }
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x43464c, roughness: 1 });
+  const deadWoodMat = new THREE.MeshStandardMaterial({ color: 0x241a12, roughness: 1 });
+
+  const deadGeo = mergeGeometries([
+    (() => { const g = new THREE.CylinderGeometry(0.10, 0.30, 5.2, 5); g.translate(0, 2.6, 0); return g; })(),
+    (() => { const g = new THREE.CylinderGeometry(0.03, 0.10, 1.9, 4); g.translate(0, 0.95, 0); g.rotateZ(0.9); g.translate(0.5, 3.4, 0); return g; })(),
+    (() => { const g = new THREE.CylinderGeometry(0.03, 0.09, 1.6, 4); g.translate(0, 0.8, 0); g.rotateZ(-1.1); g.rotateX(0.5); g.translate(-0.4, 4.0, 0.1); return g; })(),
+    (() => { const g = new THREE.CylinderGeometry(0.02, 0.07, 1.3, 4); g.translate(0, 0.65, 0); g.rotateZ(0.4); g.rotateX(-0.8); g.translate(0.1, 4.7, -0.3); return g; })()
+  ]);
+  inst(deadGeo, deadWoodMat, spots(55, 2.5), (x, z) => place(x, z, Math.random() * 6.28, 0.8 + Math.random() * 0.9, -0.1));
+
+  const stumpGeo = new THREE.CylinderGeometry(0.42, 0.5, 0.7, 8);
+  stumpGeo.translate(0, 0.35, 0);
+  inst(stumpGeo, deadWoodMat, spots(22, 2), (x, z) => place(x, z, Math.random() * 6.28, 0.8 + Math.random() * 0.7, 0));
+
+  const graveGeo = mergeGeometries([
+    (() => { const g = new THREE.BoxGeometry(0.62, 0.85, 0.12); g.translate(0, 0.42, 0); return g; })(),
+    (() => { const g = new THREE.SphereGeometry(0.31, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2); g.scale(1, 1, 0.18); g.translate(0, 0.84, 0); return g; })()
+  ]);
+  inst(graveGeo, stoneMat, spots(26, 2.2), (x, z) => place(x, z, Math.random() * 6.28, 0.9 + Math.random() * 0.5, 0));
+
+  const ruinGeo = mergeGeometries([
+    (() => { const g = new THREE.CylinderGeometry(0.34, 0.40, 2.6, 8, 1); g.translate(0, 1.3, 0); return g; })(),
+    (() => { const g = new THREE.CylinderGeometry(0.34, 0.34, 0.9, 8); g.rotateZ(1.57); g.translate(1.0, 0.34, 0.2); return g; })(),
+    (() => { const g = new THREE.BoxGeometry(1.1, 0.22, 1.1); g.translate(0, 0.11, 0); return g; })()
+  ]);
+  inst(ruinGeo, stoneMat, spots(16, 2.6), (x, z) => place(x, z, Math.random() * 6.28, 0.9 + Math.random() * 0.8, 0));
+
+  const bushGeo = new THREE.IcosahedronGeometry(0.5, 0);
+  bushGeo.scale(1, 0.55, 1);
+  inst(bushGeo, new THREE.MeshStandardMaterial({ color: 0x1c160e, roughness: 1, flatShading: true }), spots(110, 1.2), (x, z) => place(x, z, Math.random() * 6.28, 0.7 + Math.random() * 1.1, 0.12));
 }
 
 /* ---------- stone gate ---------- */
@@ -457,14 +521,49 @@ const ethanLimbs = {};
     new THREE.MeshStandardMaterial({ color: 0x3a3226, roughness: 1 }));
   pack.position.set(0, 1.45, 0.3);
 
+  const hoodMat = new THREE.MeshStandardMaterial({ color: 0x2e3a30, roughness: 1 });
+  const hood = new THREE.Mesh(
+    new THREE.SphereGeometry(0.29, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.6),
+    hoodMat);
+  hood.position.set(0, 2.06, 0.03);
+  hood.rotation.x = -0.16;
+  const hoodRim = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.04, 6, 14), hoodMat);
+  hoodRim.position.set(0, 2.0, -0.1);
+  hoodRim.rotation.x = 0.35;
+  const cloak = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.17, 0.55, 1.4, 10, 1, true, -Math.PI * 0.55, Math.PI * 1.1),
+    new THREE.MeshStandardMaterial({ color: 0x27312a, roughness: 1, side: THREE.DoubleSide }));
+  cloak.position.set(0, 1.3, 0.17);
+  const strap = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.88, 0.58),
+    new THREE.MeshStandardMaterial({ color: 0x1f1712, roughness: 1 }));
+  strap.position.set(0.12, 1.45, 0);
+  strap.rotation.z = 0.3;
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.09, 12),
+    new THREE.MeshStandardMaterial({ color: 0x241a10, roughness: 0.7 }));
+  belt.position.y = 1.06;
+  const pouchMat = new THREE.MeshStandardMaterial({ color: 0x2a2016, roughness: 1 });
+  const pouchL = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.16, 0.09), pouchMat);
+  pouchL.position.set(-0.23, 0.97, -0.15);
+  const pouchR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.13, 0.08), pouchMat);
+  pouchR.position.set(0.23, 0.98, -0.13);
+
   ethan.add(torso, shoulders, neck, head, hair, nose, eyeL, eyeR, browL, browR, beard,
-    thighL, thighR, calfL, calfR, bootL, bootR, pack);
+    thighL, thighR, calfL, calfR, bootL, bootR, pack,
+    hood, hoodRim, cloak, strap, belt, pouchL, pouchR);
   ethanLimbs.armL = new THREE.Group(); ethanLimbs.armL.position.set(-0.42, 1.78, 0);
   armL.position.set(0, -0.36, 0); handL.position.set(0, -0.76, 0);
-  ethanLimbs.armL.add(armL, handL); ethan.add(ethanLimbs.armL);
+  const padL = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0x3a332b, roughness: 0.6, metalness: 0.2 }));
+  padL.position.set(0, -0.02, 0);
+  const bracerL = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.36, 8),
+    new THREE.MeshStandardMaterial({ color: 0x4a4038, roughness: 0.5, metalness: 0.4 }));
+  bracerL.position.set(0, -0.5, 0);
+  ethanLimbs.armL.add(armL, handL, padL, bracerL); ethan.add(ethanLimbs.armL);
   ethanLimbs.armR = new THREE.Group(); ethanLimbs.armR.position.set(0.42, 1.78, 0);
   armR.position.set(0, -0.36, 0); handR.position.set(0, -0.76, 0);
-  ethanLimbs.armR.add(armR, handR); ethan.add(ethanLimbs.armR);
+  const padR = padL.clone();
+  const bracerR = bracerL.clone();
+  ethanLimbs.armR.add(armR, handR, padR, bracerR); ethan.add(ethanLimbs.armR);
   ethanLimbs.legL = new THREE.Group(); ethanLimbs.legL.position.set(-0.14, 1.02, 0);
   thighL.position.set(0, -0.24, 0); calfL.position.set(0, -0.78, 0); bootL.position.set(0, -0.97, -0.04);
   ethanLimbs.legL.add(thighL, calfL, bootL); ethan.add(ethanLimbs.legL);
@@ -535,6 +634,31 @@ const ethanLimbs = {};
 
   g.add(torso, hips, shoulders, head, jaw, hornL, hornR,
     limbArmL, limbArmR, limbLegL, limbLegR, eL, eR);
+  for (let i = 0; i < 6; i++) {
+    const sp = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.16 + 0.08 * Math.sin(i * 1.1), 5), clawMat);
+    sp.position.set(0, 2.78 - i * 0.17, -0.26);
+    sp.rotation.x = -0.6;
+    g.add(sp);
+  }
+  const ribMat = new THREE.MeshStandardMaterial({ color: 0x6e6350, roughness: 0.8 });
+  for (let i = 0; i < 3; i++) {
+    const rib = new THREE.Mesh(new THREE.TorusGeometry(0.26 - i * 0.03, 0.02, 5, 12, Math.PI), ribMat);
+    rib.position.set(0, 2.5 - i * 0.17, 0.12);
+    rib.rotation.z = Math.PI;
+    g.add(rib);
+  }
+  const fiberMat = new THREE.MeshStandardMaterial({ color: 0x3a1214, roughness: 0.6 });
+  for (let i = 0; i < 3; i++) {
+    const tf = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 1.15, 2, 6), fiberMat);
+    tf.position.set(-0.13 + i * 0.13, 1.95, -0.27);
+    tf.rotation.x = 0.05;
+    g.add(tf);
+  }
+  [[limbArmL, -0.78], [limbArmR, -0.78], [limbLegL, -0.5], [limbLegR, -0.5]].forEach(([grp, y]) => {
+    const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.6, 2, 6), fiberMat);
+    f.position.set(0, y, -0.07);
+    grp.add(f);
+  });
   g.position.copy(MONSTER.pos);
   MONSTER.obj = g;
   MONSTER.limbs = { armL: limbArmL, armR: limbArmR, legL: limbLegL, legR: limbLegR, head, eyes: [eL, eR] };
@@ -1377,10 +1501,56 @@ $('note-overlay').addEventListener('click', () => { if (S.mode === 'note') close
 
 $('btn-start').onclick = () => startGame(false);
 $('btn-continue').onclick = () => startGame(true);
+$('btn-controls').onclick = playControlsCine;
 $('btn-retry').onclick = () => startGame(false);
 $('btn-load').onclick = () => startGame(true);
 $('btn-again').onclick = () => startGame(false);
 $('btn-resume').onclick = resume;
+
+function playControlsCine() {
+  AudioSys.init();
+  AudioSys.resume();
+  setScreens(null);
+  $('hud').classList.add('hidden');
+  S.mode = 'cine';
+  if (document.pointerLockElement) document.exitPointerLock();
+  S.pos.set(0, TUNE.EYE_STAND, 60);
+  ethan.position.set(0, 0, 58);
+  ethan.rotation.y = 0;
+  ethan.visible = true;
+  Cinematic.play([
+    {
+      from: { x: -3.2, y: 1.6, z: 54.2 }, to: { x: 3.2, y: 2.2, z: 54.6 },
+      look: { x: 0, y: 1.5, z: 58 }, dur: 5,
+      title: 'طريقة التحكم', sub: 'WASD — المشي • عصا الجوال اليسرى — الحركة',
+      say: ['ethan', 'استمع جيدا… سأريك كيف تنجو هنا.', 1200],
+    },
+    {
+      from: { x: 2.6, y: 1.2, z: 56.8 }, to: { x: 2.2, y: 1.9, z: 59.4 },
+      look: { x: 0, y: 1.3, z: 58 }, dur: 5,
+      sub: 'Shift — الجري • C — زحف هادئ',
+    },
+    {
+      from: { x: 0, y: 2.3, z: 61.5 }, to: { x: 0.6, y: 1.7, z: 61 },
+      look: { x: 0, y: 1.9, z: 58 }, dur: 5,
+      sub: 'F — الكشاف: يكشف الطريق… ويجذبه',
+    },
+    {
+      from: { x: -2.4, y: 2.6, z: 60.5 }, to: { x: -2.8, y: 1.3, z: 56 },
+      look: { x: 0, y: 1.2, z: 58 }, dur: 5,
+      sub: 'E — تفاعل واختباء • Q — رمي زجاجة للتشتيت',
+    },
+    {
+      from: { x: 0, y: 6.5, z: 63 }, to: { x: 0, y: 2.2, z: 59.5 },
+      look: { x: 0, y: 1.4, z: 58 }, dur: 6, roll: 1,
+      sub: 'V — منظور ثالث • M — خريطة • احفظ عند آلة الكتابة',
+    },
+  ], () => {
+    ethan.visible = false;
+    setScreens('start');
+    S.mode = 'start';
+  });
+}
 
 function startGame(fromSave) {
   S.battery = 100; S.torch = true; S.pages = 0; S.bottles = 0;
