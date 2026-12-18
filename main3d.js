@@ -572,45 +572,44 @@ const typewriters = [];
   typewriters.push({ grp: g, x, z });
 });
 
-/* ---------- player body (visible in third person — RE9 detailed Ethan) ---------- */
+/* ---------- player body (Fortnite-style — EMERALD WARDEN) ---------- */
 const ethan = new THREE.Group();
 const ethanLimbs = {};
 {
-  const skin = new THREE.MeshStandardMaterial({ color: 0xc9a882, roughness: 1 });
-  const jacket = new THREE.MeshStandardMaterial({ color: 0x4a5a6a, roughness: 0.85 });
-  const pants = new THREE.MeshStandardMaterial({ color: 0x272b31, roughness: 1 });
-  const boots = new THREE.MeshStandardMaterial({ color: 0x1a1512, roughness: 1 });
+  const tunic = new THREE.MeshStandardMaterial({ color: 0x2f8f4f, roughness: 0.7 });
+  const tunicDark = new THREE.MeshStandardMaterial({ color: 0x1f5a33, roughness: 0.8 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0xc3cad2, roughness: 0.28, metalness: 0.85 });
+  const steelDark = new THREE.MeshStandardMaterial({ color: 0x7d858f, roughness: 0.35, metalness: 0.8 });
+  const leather = new THREE.MeshStandardMaterial({ color: 0x241c14, roughness: 0.9 });
+  const pants = new THREE.MeshStandardMaterial({ color: 0x22262c, roughness: 1 });
+  const glowGreen = new THREE.MeshBasicMaterial({ color: 0x59ff9d });
 
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.78, 4, 10), jacket);
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.78, 4, 10), tunic);
   torso.position.y = 1.42;
-  const shoulders = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.18, 0.34), jacket);
+  const chestPlate = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.5, 4, 12), steel);
+  chestPlate.position.y = 1.62;
+  chestPlate.scale.set(1, 1, 0.78);
+  const chestRune = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.36, 0.03), glowGreen);
+  chestRune.position.set(0, 1.6, -0.26);
+  const abdomen = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 0.36, 8), tunicDark);
+  abdomen.position.y = 1.1;
+  const shoulders = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.18, 0.36), tunicDark);
   shoulders.position.y = 1.78;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 12, 12), skin);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 12), steel);
   head.position.y = 2.05;
-  const hair = new THREE.Mesh(
-    new THREE.SphereGeometry(0.25, 12, 8, 0, Math.PI * 2, 0, Math.PI / 1.8),
-    new THREE.MeshStandardMaterial({ color: 0x241a10, roughness: 1 }));
-  hair.position.y = 2.08;
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.1, 6), skin);
-  nose.position.set(0, 2.02, -0.24); nose.rotation.x = -Math.PI / 2;
-  const eyeMatE = new THREE.MeshStandardMaterial({ color: 0x1c2430, roughness: 0.3, metalness: 0.1 });
-  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), eyeMatE);
-  eyeL.position.set(-0.085, 2.08, -0.195);
-  const eyeR = eyeL.clone(); eyeR.position.x = 0.085;
-  const browMat = new THREE.MeshStandardMaterial({ color: 0x241a10, roughness: 1 });
-  const browL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.018, 0.02), browMat);
-  browL.position.set(-0.085, 2.135, -0.205); browL.rotation.z = -0.12;
-  const browR = browL.clone(); browR.position.x = 0.085; browR.rotation.z = 0.12;
-  const beard = new THREE.Mesh(
-    new THREE.SphereGeometry(0.225, 12, 10, 0, Math.PI * 2, Math.PI * 0.42, Math.PI * 0.58),
-    new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 1 }));
-  beard.position.set(0, 2.02, -0.045);
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.14, 8), skin);
+  head.scale.set(0.92, 1.1, 1);
+  const eyeGlow = new THREE.MeshBasicMaterial({ color: 0xff3524 });
+  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), eyeGlow);
+  eyeL.position.set(-0.08, 2.1, -0.2);
+  const eyeR = eyeL.clone(); eyeR.position.x = 0.08;
+  const grill = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.05, 0.03), steelDark);
+  grill.position.set(0, 1.97, -0.21);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.14, 8), leather);
   neck.position.y = 1.86;
 
-  const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.6, 3, 8), jacket);
+  const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.6, 3, 8), tunicDark);
   armL.position.set(-0.42, 1.42, 0);
-  const handL = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), skin);
+  const handL = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), leather);
   handL.position.set(-0.42, 1.02, 0);
   const armR = armL.clone(); armR.position.x = 0.42;
   const handR = handL.clone(); handR.position.x = 0.42;
@@ -619,65 +618,71 @@ const ethanLimbs = {};
   thighL.position.set(-0.14, 0.78, 0);
   const calfL = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.42, 3, 8), pants);
   calfL.position.set(-0.14, 0.24, 0);
-  const bootL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.3), boots);
+  const bootL = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.11, 0.32), steelDark);
   bootL.position.set(-0.14, 0.05, -0.04);
   const thighR = thighL.clone(); thighR.position.x = 0.14;
   const calfR = calfL.clone(); calfR.position.x = 0.14;
   const bootR = bootL.clone(); bootR.position.x = 0.14;
 
-  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.52, 0.2),
-    new THREE.MeshStandardMaterial({ color: 0x3a3226, roughness: 1 }));
+  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.5, 0.19), leather);
   pack.position.set(0, 1.45, 0.3);
+  const packFlap = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.16, 0.03), steelDark);
+  packFlap.position.set(0, 1.62, 0.4);
 
-  const hoodMat = new THREE.MeshStandardMaterial({ color: 0x2e3a30, roughness: 1 });
+  const hoodMat = new THREE.MeshStandardMaterial({ color: 0x2f8f4f, roughness: 0.75 });
   const hood = new THREE.Mesh(
-    new THREE.SphereGeometry(0.29, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.6),
+    new THREE.SphereGeometry(0.3, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62),
     hoodMat);
-  hood.position.set(0, 2.06, 0.03);
-  hood.rotation.x = -0.16;
-  const hoodRim = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.04, 6, 14), hoodMat);
-  hoodRim.position.set(0, 2.0, -0.1);
+  hood.position.set(0, 2.05, 0.03);
+  hood.rotation.x = -0.18;
+  const hoodTip = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.36, 8), hoodMat);
+  hoodTip.position.set(0, 2.34, 0.13);
+  hoodTip.rotation.x = 0.75;
+  const hoodRim = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.045, 6, 14), tunicDark);
+  hoodRim.position.set(0, 1.99, -0.1);
   hoodRim.rotation.x = 0.35;
   const cloak = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.17, 0.55, 1.4, 10, 1, true, -Math.PI * 0.55, Math.PI * 1.1),
-    new THREE.MeshStandardMaterial({ color: 0x27312a, roughness: 1, side: THREE.DoubleSide }));
-  cloak.position.set(0, 1.3, 0.17);
-  const strap = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.88, 0.58),
-    new THREE.MeshStandardMaterial({ color: 0x1f1712, roughness: 1 }));
+    new THREE.CylinderGeometry(0.17, 0.58, 1.45, 10, 1, true, -Math.PI * 0.55, Math.PI * 1.1),
+    new THREE.MeshStandardMaterial({ color: 0x276b3d, roughness: 0.8, side: THREE.DoubleSide }));
+  cloak.position.set(0, 1.28, 0.17);
+  const cloakTrim = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.03, 5, 16, Math.PI * 1.05), glowGreen);
+  cloakTrim.position.set(0, 0.62, 0.17);
+  cloakTrim.rotation.x = Math.PI / 2;
+  const strap = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.9, 0.58), leather);
   strap.position.set(0.12, 1.45, 0);
   strap.rotation.z = 0.3;
-  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.09, 12),
-    new THREE.MeshStandardMaterial({ color: 0x241a10, roughness: 0.7 }));
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.09, 12), leather);
   belt.position.y = 1.06;
-  const pouchMat = new THREE.MeshStandardMaterial({ color: 0x2a2016, roughness: 1 });
-  const pouchL = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.16, 0.09), pouchMat);
-  pouchL.position.set(-0.23, 0.97, -0.15);
-  const pouchR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.13, 0.08), pouchMat);
-  pouchR.position.set(0.23, 0.98, -0.13);
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.04), steel);
+  buckle.position.set(0, 1.06, -0.29);
 
-  ethan.add(torso, shoulders, neck, head, hair, nose, eyeL, eyeR, browL, browR, beard,
-    thighL, thighR, calfL, calfR, bootL, bootR, pack,
-    hood, hoodRim, cloak, strap, belt, pouchL, pouchR);
+  ethan.add(torso, chestPlate, chestRune, abdomen, shoulders, neck, head, eyeL, eyeR, grill,
+    thighL, thighR, calfL, calfR, bootL, bootR, pack, packFlap,
+    hood, hoodTip, hoodRim, cloak, cloakTrim, strap, belt, buckle);
   ethanLimbs.armL = new THREE.Group(); ethanLimbs.armL.position.set(-0.42, 1.78, 0);
   armL.position.set(0, -0.36, 0); handL.position.set(0, -0.76, 0);
-  const padL = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2),
-    new THREE.MeshStandardMaterial({ color: 0x3a332b, roughness: 0.6, metalness: 0.2 }));
-  padL.position.set(0, -0.02, 0);
-  const bracerL = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.36, 8),
-    new THREE.MeshStandardMaterial({ color: 0x4a4038, roughness: 0.5, metalness: 0.4 }));
+  const padL = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), steel);
+  padL.position.set(0, -0.03, 0);
+  const padTrimL = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.02, 5, 14, Math.PI), steelDark);
+  padTrimL.position.set(0, -0.03, 0);
+  const bracerL = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.09, 0.38, 8), steel);
   bracerL.position.set(0, -0.5, 0);
-  ethanLimbs.armL.add(armL, handL, padL, bracerL); ethan.add(ethanLimbs.armL);
+  ethanLimbs.armL.add(armL, handL, padL, padTrimL, bracerL); ethan.add(ethanLimbs.armL);
   ethanLimbs.armR = new THREE.Group(); ethanLimbs.armR.position.set(0.42, 1.78, 0);
   armR.position.set(0, -0.36, 0); handR.position.set(0, -0.76, 0);
   const padR = padL.clone();
+  const padTrimR = padTrimL.clone();
   const bracerR = bracerL.clone();
-  ethanLimbs.armR.add(armR, handR, padR, bracerR); ethan.add(ethanLimbs.armR);
+  ethanLimbs.armR.add(armR, handR, padR, padTrimR, bracerR); ethan.add(ethanLimbs.armR);
   ethanLimbs.legL = new THREE.Group(); ethanLimbs.legL.position.set(-0.14, 1.02, 0);
   thighL.position.set(0, -0.24, 0); calfL.position.set(0, -0.78, 0); bootL.position.set(0, -0.97, -0.04);
-  ethanLimbs.legL.add(thighL, calfL, bootL); ethan.add(ethanLimbs.legL);
+  const greaveL = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.09, 0.36, 8), steel);
+  greaveL.position.set(0, -0.78, 0.01);
+  ethanLimbs.legL.add(thighL, calfL, greaveL, bootL); ethan.add(ethanLimbs.legL);
   ethanLimbs.legR = new THREE.Group(); ethanLimbs.legR.position.set(0.14, 1.02, 0);
   thighR.position.set(0, -0.24, 0); calfR.position.set(0, -0.78, 0); bootR.position.set(0, -0.97, -0.04);
-  ethanLimbs.legR.add(thighR, calfR, bootR); ethan.add(ethanLimbs.legR);
+  const greaveR = greaveL.clone();
+  ethanLimbs.legR.add(thighR, calfR, greaveR, bootR); ethan.add(ethanLimbs.legR);
   ethan.visible = false;
   scene.add(ethan);
 }
