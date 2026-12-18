@@ -349,3 +349,11 @@ body.cine #cine-skip { display: block; }
 .cl-row { display:flex; gap:12px; justify-content:center; margin-top:20px; flex-wrap:wrap; }
 .cl-row button { display:flex; align-items:center; gap:8px; }
 #cl-msg { margin-top:14px; font-size:14px; color:#d05a4a; min-height:20px; }
+
+/* ---------- admin settings ---------- */
+#settings { position:fixed; inset:0; z-index:130; background:radial-gradient(ellipse at center, rgba(8,9,12,.9), rgba(0,0,0,.97)); display:flex; align-items:center; justify-content:center; }
+#settings.hidden { display:none; }
+.set-row { display:flex; align-items:center; justify-content:space-between; gap:18px; margin:14px 0; }
+.set-row span { color:#c8cdd4; font-size:15px; text-align:right; }
+.set-row input { width:120px; padding:9px; font-size:20px; letter-spacing:8px; text-align:center; background:#0c0d10; border:1px solid #4a5058; color:#ffe08a; outline:none; direction:ltr; }
+.set-note { margin:12px 0 4px; font-size:13px; color:#8a9098; border-top:1px solid #33373d; padding-top:12px; }

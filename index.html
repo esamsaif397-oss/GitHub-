@@ -82,6 +82,10 @@
     <circle cx="24" cy="8" r="5.5" fill="url(#g-metal)"/>
     <path d="M24 15c-6.5 0-10 4.5-10 11v10h5.5l1 9h7l1-9H34V26c0-6.5-3.5-11-10-11z" fill="url(#g-metal)"/>
   </symbol>
+  <symbol id="ic-gear" viewBox="0 0 48 48">
+    <path d="M24 16a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 12.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/>
+    <path d="M40.5 26.5l-3.6-.9a13.5 13.5 0 0 0 0-3.2l3.6-.9-1.6-4.6-3.6.9a13.5 13.5 0 0 0-2.3-2.3l.9-3.6-4.6-1.6-.9 3.6a13.5 13.5 0 0 0-3.2 0l-.9-3.6-4.6 1.6.9 3.6a13.5 13.5 0 0 0-2.3 2.3l-3.6-.9L12.7 21l3.6.9a13.5 13.5 0 0 0 0 3.2l-3.6.9 1.6 4.6 3.6-.9a13.5 13.5 0 0 0 2.3 2.3l-.9 3.6 4.6 1.6.9-3.6a13.5 13.5 0 0 0 3.2 0l.9 3.6 4.6-1.6-.9-3.6a13.5 13.5 0 0 0 2.3-2.3l3.6.9z"/>
+  </symbol>
   <symbol id="ic-run" viewBox="0 0 48 48">
     <path d="M10 6l13 15-13 15h9l13-15L19 6z" fill="url(#g-amber)"/>
     <path d="M25 6l13 15-13 15h9l13-15L34 6z" fill="url(#g-amber)" opacity=".55"/>
@@ -99,6 +103,26 @@
       <button id="cl-search" type="button"><svg class="ic"><use href="#ic-torch"/></svg> ادخل الغابة للبحث</button>
     </div>
     <div id="cl-msg"></div>
+  </div>
+</div>
+
+<div id="settings" class="hidden">
+  <div class="cl-box">
+    <div class="cl-title">إعدادات المدير</div>
+    <div class="set-row">
+      <span>وضع البحث — البوابة والمتاهة</span>
+      <button id="set-search" type="button">مفعّل</button>
+    </div>
+    <div class="set-row">
+      <span>رمز ثابت (فارغ = عشوائي كل مرة)</span>
+      <input id="set-code" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="• • • •">
+    </div>
+    <div class="set-note">رمز المدير 0256 يفتح البوابة دائماً — ولا يوضع في المتاهة أبداً.</div>
+    <div class="cl-row">
+      <button id="set-save" type="button">حفظ</button>
+      <button id="set-close" type="button">رجوع</button>
+    </div>
+    <div id="set-msg"></div>
   </div>
 </div>
 
@@ -166,6 +190,7 @@
   <button id="btn-start">ادخل الغابة</button>
   <button id="btn-continue" class="hidden">أكمل من آخر حفظ 💾</button>
   <button id="btn-controls">🎬 شاهد طريقة التحكم</button>
+  <button id="btn-settings"><svg class="ic"><use href="#ic-gear"/></svg> إعدادات المدير</button>
   <div class="controls-help">
     <span>WASD — المشي</span>
     <span>الماوس — النظر</span>

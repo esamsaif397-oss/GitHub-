@@ -392,6 +392,10 @@ function updateCodeTablet() {
   face.position.set(px, 1.35, pz + 0.19);
   const glow = new THREE.PointLight(0xffc85a, 3, 9);
   glow.position.set(px, 2, pz + 1);
+  const tabletBeam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.35, 0.35, 9, 10, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
+  tabletBeam.position.set(px, 4.5, pz);
   const beam = new THREE.Mesh(
     new THREE.CylinderGeometry(0.5, 0.5, 12, 10, 1, true),
     new THREE.MeshBasicMaterial({ color: 0xffc85a, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
@@ -1604,15 +1608,43 @@ document.addEventListener('pointerlockchange', () => {
 });
 $('note-overlay').addEventListener('click', () => { if (S.mode === 'note') closeNote(); });
 
-$('btn-start').onclick = () => openCodeGate();
+$('btn-start').onclick = () => { if (SETTINGS.search) openCodeGate(); else { S.prologue = false; startGame(false); } };
 $('btn-continue').onclick = () => startGame(true);
 $('btn-controls').onclick = playControlsCine;
+$('btn-settings').onclick = openSettings;
 $('cl-btn').onclick = checkCode;
 $('cl-search').onclick = startPrologue;
 $('cl-code').addEventListener('keydown', e => { if (e.key === 'Enter') checkCode(); });
+$('set-search').onclick = () => {
+  SETTINGS.search = !SETTINGS.search;
+  $('set-search').textContent = SETTINGS.search ? 'مفعّل' : 'موقوف';
+};
+$('set-save').onclick = saveAdminSettings;
+$('set-close').onclick = () => { $('settings').classList.add('hidden'); setScreens('start'); };
+
+const SETTINGS = { search: true, fixedCode: '' };
+try { Object.assign(SETTINGS, JSON.parse(localStorage.getItem('yd_set') || '{}')); } catch (e) {}
+function saveAdminSettings() {
+  const v = $('set-code').value.trim();
+  if (v && v === '0256') { $('set-msg').textContent = '0256 رمز المدير — لا يوضع في المتاهة'; return; }
+  if (v && !/^\d{4}$/.test(v)) { $('set-msg').textContent = 'الرمز يجب أن يكون 4 أرقام'; return; }
+  SETTINGS.fixedCode = v;
+  try { localStorage.setItem('yd_set', JSON.stringify(SETTINGS)); } catch (e) {}
+  $('settings').classList.add('hidden');
+  setScreens('start');
+  flashMsg(SETTINGS.search ? 'تم الحفظ — وضع البحث مفعّل' : 'تم الحفظ — وضع البحث موقوف (دخول مباشر)');
+}
+function openSettings() {
+  $('set-code').value = SETTINGS.fixedCode || '';
+  $('set-search').textContent = SETTINGS.search ? 'مفعّل' : 'موقوف';
+  $('set-msg').textContent = '';
+  setScreens(null);
+  $('hud').classList.add('hidden');
+  $('settings').classList.remove('hidden');
+}
 
 function openCodeGate() {
-  S.mazeCode = String(1000 + Math.floor(Math.random() * 9000));
+  S.mazeCode = SETTINGS.fixedCode || String(1000 + Math.floor(Math.random() * 9000));
   MAZE.code = S.mazeCode;
   updateCodeTablet();
   ['start', 'death', 'win', 'pause'].forEach(id => $(id).classList.add('hidden'));
@@ -1629,7 +1661,7 @@ function openCodeGate() {
 
 function checkCode() {
   const v = $('cl-code').value.trim();
-  if (v === S.mazeCode) {
+  if (v === S.mazeCode || v === '0256') {
     $('codelock').classList.add('hidden');
     S.prologue = false;
     startGame(false);
