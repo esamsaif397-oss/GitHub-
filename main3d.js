@@ -586,10 +586,10 @@ const ethanLimbs = {};
   const boots = new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 0.8 });
   const sole = new THREE.MeshStandardMaterial({ color: 0x181410, roughness: 1 });
   const hairMat = new THREE.MeshStandardMaterial({ color: 0x4a3826, roughness: 1 });
-  const stubbleMat = new THREE.MeshStandardMaterial({ color: 0x5a4630, roughness: 1 });
+  const stubbleMat = new THREE.MeshStandardMaterial({ color: 0x7a6248, roughness: 1 });
   const white = new THREE.MeshBasicMaterial({ color: 0xd8dde2 });
   const iris = new THREE.MeshBasicMaterial({ color: 0x4a6a8a });
-  const lipMat = new THREE.MeshStandardMaterial({ color: 0xa4736a, roughness: 0.9 });
+  const lipMat = new THREE.MeshStandardMaterial({ color: 0xc08a80, roughness: 0.9 });
   const metal = new THREE.MeshStandardMaterial({ color: 0x8a8f96, roughness: 0.4, metalness: 0.6 });
 
   const parts = [];
@@ -644,8 +644,8 @@ const ethanLimbs = {};
   const earL = cast(new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), skin));
   earL.position.set(-0.215, 2.05, 0.01); earL.scale.set(0.45, 1, 0.7);
   const earR = earL.clone(); earR.position.x = 0.215; parts.push(earR);
-  const mouth = cast(new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.018, 0.02), lipMat));
-  mouth.position.set(0, 1.94, -0.205); mouth.rotation.x = 0.12;
+  const mouth = cast(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.022, 0.02), lipMat));
+  mouth.position.set(0, 1.935, -0.208); mouth.rotation.x = 0.12;
   const eyeWhiteL = cast(new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), white));
   eyeWhiteL.position.set(-0.082, 2.09, -0.19);
   const irisL = cast(new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 10), iris));
@@ -664,21 +664,27 @@ const ethanLimbs = {};
     new THREE.SphereGeometry(0.235, 18, 14, 0, Math.PI * 2, 0, Math.PI / 2.2), hairMat));
   hair.position.y = 2.085;
   hair.scale.set(1.03, 0.9, 1.03);
-  const tuftA = cast(new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), hairMat));
-  tuftA.position.set(-0.1, 2.26, 0.03); tuftA.scale.set(1.3, 0.6, 1.2);
-  const tuftB = tuftA.clone(); tuftB.position.set(0.11, 2.25, -0.02); parts.push(tuftB);
-  const tuftC = tuftA.clone(); tuftC.position.set(0, 2.27, 0.12); tuftC.scale.set(1.1, 0.55, 1); parts.push(tuftC);
+  const tuftA = cast(new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 8), hairMat));
+  tuftA.position.set(-0.1, 2.225, 0.03); tuftA.scale.set(1.35, 0.38, 1.25);
+  const tuftB = tuftA.clone(); tuftB.position.set(0.11, 2.22, -0.02); parts.push(tuftB);
+  const tuftC = tuftA.clone(); tuftC.position.set(0, 2.235, 0.12); tuftC.scale.set(1.15, 0.35, 1.05); parts.push(tuftC);
   const sideburnL = cast(new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.1, 0.06), hairMat));
   sideburnL.position.set(-0.21, 2.02, -0.02);
   const sideburnR = sideburnL.clone(); sideburnR.position.x = 0.21; parts.push(sideburnR);
   const stubble = cast(new THREE.Mesh(
-    new THREE.SphereGeometry(0.226, 16, 12, 0, Math.PI * 2, Math.PI * 0.42, Math.PI * 0.5), stubbleMat));
-  stubble.position.set(0, 2.02, -0.03); stubble.scale.set(0.99, 0.96, 1);
+    new THREE.SphereGeometry(0.226, 16, 12, 0, Math.PI * 2, Math.PI * 0.66, Math.PI * 0.26), stubbleMat));
+  stubble.position.set(0, 2.01, -0.015); stubble.scale.set(0.97, 0.9, 0.93);
   const beard = cast(new THREE.Mesh(
-    new THREE.SphereGeometry(0.228, 16, 12, 0, Math.PI * 2, Math.PI * 0.46, Math.PI * 0.54), hairMat));
-  beard.position.set(0, 2.0, -0.04); beard.scale.set(0.97, 0.9, 0.98);
-  const mustache = cast(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.025, 0.03), hairMat));
-  mustache.position.set(0, 1.975, -0.2);
+    new THREE.SphereGeometry(0.229, 16, 12, 0, Math.PI * 2, Math.PI * 0.68, Math.PI * 0.24), hairMat));
+  beard.position.set(0, 1.99, -0.02); beard.scale.set(0.93, 0.78, 0.9);
+  const mustache = cast(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.02, 0.025), hairMat));
+  mustache.position.set(0, 1.968, -0.205);
+  const backHair = cast(new THREE.Mesh(
+    new THREE.SphereGeometry(0.236, 16, 10, 0, Math.PI, 0, Math.PI * 0.62), hairMat));
+  backHair.position.set(0, 2.06, 0.005);
+  backHair.scale.set(1.02, 0.95, 1.04);
+  const adam = cast(new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), skinDark));
+  adam.position.set(0, 1.83, -0.075);
 
   const armL = cast(new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.6, 4, 12), jacket));
   const elbowL = cast(new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), jacketDark));
@@ -723,16 +729,27 @@ const ethanLimbs = {};
   if (!Controls.touch) for (const p of parts) p.castShadow = true;
 
   ethan.add(...parts);
+  const padL = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 8), jacket);
+  const padR = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 8), jacket);
+  const fingersL = new THREE.Group(); const fingersR = new THREE.Group();
+  for (let i = -1.5; i <= 1.5; i++) {
+    const fL = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.055, 2, 5), skin);
+    fL.position.set(i * 0.032, -0.85, -0.02); fingersL.add(fL);
+    const fR = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.055, 2, 5), skin);
+    fR.position.set(i * 0.032, -0.85, -0.02); fingersR.add(fR);
+  }
   ethanLimbs.armL = new THREE.Group(); ethanLimbs.armL.position.set(-0.42, 1.78, 0);
   armL.position.set(0, -0.36, 0); handL.position.set(0, -0.76, 0);
   thumbL.position.set(0.05, -0.72, -0.05); thumbL.rotation.z = -0.7;
   elbowL.position.set(0, -0.36, 0.01); cuffL.position.set(0, -0.66, 0);
-  ethanLimbs.armL.add(armL, elbowL, cuffL, handL, thumbL); ethan.add(ethanLimbs.armL);
+  padL.position.set(0, -0.02, 0);
+  ethanLimbs.armL.add(armL, padL, elbowL, cuffL, handL, thumbL, fingersL); ethan.add(ethanLimbs.armL);
   ethanLimbs.armR = new THREE.Group(); ethanLimbs.armR.position.set(0.42, 1.78, 0);
   armR.position.set(0, -0.36, 0); handR.position.set(0, -0.76, 0);
   thumbR.position.set(-0.05, -0.72, -0.05); thumbR.rotation.z = 0.7;
   elbowR.position.set(0, -0.36, 0.01); cuffR.position.set(0, -0.66, 0);
-  ethanLimbs.armR.add(armR, elbowR, cuffR, handR, thumbR); ethan.add(ethanLimbs.armR);
+  padR.position.set(0, -0.02, 0);
+  ethanLimbs.armR.add(armR, padR, elbowR, cuffR, handR, thumbR, fingersR); ethan.add(ethanLimbs.armR);
   ethanLimbs.legL = new THREE.Group(); ethanLimbs.legL.position.set(-0.14, 1.02, 0);
   thighL.position.set(0, -0.24, 0); kneeL.position.set(0, -0.5, 0);
   calfL.position.set(0, -0.78, 0); bootL.position.set(0, -0.96, -0.04);
@@ -743,6 +760,13 @@ const ethanLimbs = {};
   calfR.position.set(0, -0.78, 0); bootR.position.set(0, -0.96, -0.04);
   bootSoleR.position.set(0, -1.015, -0.04); bootCuffR.position.set(0, -0.9, 0);
   ethanLimbs.legR.add(thighR, kneeR, calfR, bootR, bootSoleR, bootCuffR); ethan.add(ethanLimbs.legR);
+  for (const grp of [ethanLimbs.legL, ethanLimbs.legR]) {
+    for (let i = 0; i < 3; i++) {
+      const lace = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.016, 0.03), sole);
+      lace.position.set(0, -0.9 - i * 0.035, -0.13);
+      grp.add(lace);
+    }
+  }
   ethan.visible = false;
   scene.add(ethan);
 }
@@ -775,6 +799,9 @@ const ethanLimbs = {};
   clawL.rotation.x = Math.PI;
   const armR = armL.clone();
   const clawR = clawL.clone();
+  const mkClaw = (r, len) => { const c = new THREE.Mesh(new THREE.ConeGeometry(r, len, 5), clawMat); c.rotation.x = Math.PI; return c; };
+  const claw2L = mkClaw(0.035, 0.24), claw3L = mkClaw(0.03, 0.2);
+  const claw2R = mkClaw(0.035, 0.24), claw3R = mkClaw(0.03, 0.2);
 
   const legGeo = new THREE.CapsuleGeometry(0.12, 0.95, 3, 8);
   const legL = new THREE.Mesh(legGeo, skin);
@@ -832,6 +859,26 @@ const ethanLimbs = {};
     f.position.set(0, y, -0.07);
     grp.add(f);
   });
+  const toothMat = new THREE.MeshStandardMaterial({ color: 0xd8d2c0, roughness: 0.5 });
+  for (let i = 0; i < 6; i++) {
+    const t = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.07, 4), toothMat);
+    t.position.set(-0.11 + i * 0.044, 2.7, 0.24);
+    g.add(t);
+    const t2 = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.06, 4), toothMat);
+    t2.position.set(-0.11 + i * 0.044, 2.86, 0.24);
+    t2.rotation.x = Math.PI;
+    g.add(t2);
+  }
+  for (const sx of [-0.45, 0.45]) {
+    const sp = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 5), clawMat);
+    sp.position.set(sx, 2.76, 0);
+    sp.rotation.z = sx > 0 ? -0.9 : 0.9;
+    g.add(sp);
+  }
+  claw2L.position.set(0.06, -1.58, 0); claw3L.position.set(-0.06, -1.55, 0);
+  limbArmL.add(claw2L, claw3L);
+  claw2R.position.set(-0.06, -1.58, 0); claw3R.position.set(0.06, -1.55, 0);
+  limbArmR.add(claw2R, claw3R);
   g.position.copy(MONSTER.pos);
   MONSTER.obj = g;
   MONSTER.limbs = { armL: limbArmL, armR: limbArmR, legL: limbLegL, legR: limbLegR, head, eyes: [eL, eR] };
