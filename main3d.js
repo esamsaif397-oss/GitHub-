@@ -578,15 +578,15 @@ const ethanLimbs = {};
 {
   const skin = new THREE.MeshStandardMaterial({ color: 0xd6b391, roughness: 0.95 });
   const skinDark = new THREE.MeshStandardMaterial({ color: 0xc2a07e, roughness: 0.95 });
-  const jacket = new THREE.MeshStandardMaterial({ color: 0x1b1d21, roughness: 0.85 });
-  const jacketDark = new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.9 });
+  const jacket = new THREE.MeshStandardMaterial({ color: 0x8a7a58, roughness: 0.9 });
+  const jacketDark = new THREE.MeshStandardMaterial({ color: 0x6a5d40, roughness: 0.9 });
   const shirt = new THREE.MeshStandardMaterial({ color: 0x2a2d33, roughness: 1 });
-  const jeans = new THREE.MeshStandardMaterial({ color: 0x39496b, roughness: 1 });
-  const jeansDark = new THREE.MeshStandardMaterial({ color: 0x2e3c58, roughness: 1 });
+  const jeans = new THREE.MeshStandardMaterial({ color: 0x363a41, roughness: 1 });
+  const jeansDark = new THREE.MeshStandardMaterial({ color: 0x2b2e33, roughness: 1 });
   const boots = new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 0.8 });
   const sole = new THREE.MeshStandardMaterial({ color: 0x181410, roughness: 1 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: 0x4a3826, roughness: 1 });
-  const stubbleMat = new THREE.MeshStandardMaterial({ color: 0x7a6248, roughness: 1 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x6f5b36, roughness: 1 });
+  const stubbleMat = new THREE.MeshStandardMaterial({ color: 0x8a745a, roughness: 1 });
   const white = new THREE.MeshBasicMaterial({ color: 0xd8dde2 });
   const iris = new THREE.MeshBasicMaterial({ color: 0x4a6a8a });
   const lipMat = new THREE.MeshStandardMaterial({ color: 0xc08a80, roughness: 0.9 });
@@ -609,6 +609,8 @@ const ethanLimbs = {};
   zipPull.position.set(0, 1.78, -0.285);
   const collarB = cast(new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.1, 0.32), jacketDark));
   collarB.position.set(0, 1.84, 0.06);
+  const hood = cast(new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.075, 8, 16), jacket));
+  hood.position.set(0, 1.8, 0.05); hood.rotation.x = Math.PI / 2; hood.scale.set(1, 1, 0.75);
   const collarF = cast(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.09, 0.11), jacketDark));
   collarF.position.set(0, 1.82, -0.26);
   const shirtV = cast(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.5, 0.06), shirt));
@@ -774,8 +776,8 @@ const ethanLimbs = {};
 /* ---------- the monster (detailed, animated — RE9 stalker) ---------- */
 {
   const g = new THREE.Group();
-  const skin = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 1 });
-  const skinWet = new THREE.MeshStandardMaterial({ color: 0x141418, roughness: 0.3 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0x26292d, roughness: 1 });
+  const skinWet = new THREE.MeshStandardMaterial({ color: 0x33373d, roughness: 0.3 });
   const clawMat = new THREE.MeshStandardMaterial({ color: 0x1c1a16, roughness: 0.5 });
 
   const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 1.45, 4, 10), skin);
@@ -859,6 +861,27 @@ const ethanLimbs = {};
     f.position.set(0, y, -0.07);
     grp.add(f);
   });
+  const clothMat = new THREE.MeshStandardMaterial({ color: 0x232019, roughness: 1 });
+  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.62, 0.55, 10, 1, true), clothMat);
+  skirt.position.y = 1.0;
+  g.add(skirt);
+  for (let i = 0; i < 6; i++) {
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.34, 0.02), clothMat);
+    const a = (i / 6) * Math.PI * 2;
+    strip.position.set(Math.cos(a) * 0.55, 0.72, Math.sin(a) * 0.55);
+    strip.rotation.z = (i % 2 ? 0.2 : -0.25);
+    strip.rotation.y = -a;
+    g.add(strip);
+  }
+  for (const sx of [-0.3, -0.15, 0.15, 0.3]) {
+    for (const sz of [-0.1, 0.1]) {
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.2 + Math.abs(sx) * 0.3, 5), clawMat);
+      sp.position.set(sx, 2.76, sz * 1.5);
+      sp.rotation.z = sx > 0 ? -0.5 : 0.5;
+      sp.rotation.x = sz > 0 ? -0.4 : 0.4;
+      g.add(sp);
+    }
+  }
   const toothMat = new THREE.MeshStandardMaterial({ color: 0xd8d2c0, roughness: 0.5 });
   for (let i = 0; i < 6; i++) {
     const t = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.07, 4), toothMat);
