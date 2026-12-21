@@ -3411,3 +3411,66 @@ if (Controls.padConnected) {
   padTag.textContent = Controls.padName + ' متصلة ✓';
   padTag.classList.remove('hidden');
 }
+
+/* ---------- ad gate: the link opens the ad first; any page change returns to it; the code unlocks the game ---------- */
+(function () {
+  const gate = $('ad-gate');
+  const input = $('ag-code');
+  const go = $('ag-go');
+  const msg = $('ag-msg');
+  const EARLY = SETTINGS.fixedCode || '0256';
+  const RELEASE = new Date(2027, 0, 3, 0, 0, 0);
+  let unlocked = false;
+
+  const pad2 = n => (n < 10 ? '0' + n : '' + n);
+  function tickCount() {
+    if (unlocked) return;
+    const el = $('ag-count');
+    const d = RELEASE - new Date();
+    if (d <= 0) { el.textContent = 'اللعبة نزلت! 🎉'; el.classList.add('done'); return; }
+    const s = Math.floor(d / 1000);
+    el.textContent = Math.floor(s / 86400) + ' يوم : ' + pad2(Math.floor(s % 86400 / 3600)) +
+      ' ساعة : ' + pad2(Math.floor(s % 3600 / 60)) + ' دقيقة : ' + pad2(s % 60) + ' ثانية';
+    setTimeout(tickCount, 1000);
+  }
+  function showGate() {
+    gate.classList.remove('hidden');
+    ['start', 'death', 'win', 'pause'].forEach(id => $(id).classList.add('hidden'));
+    $('hud').classList.add('hidden');
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+  function unlock() {
+    unlocked = true;
+    gate.classList.add('hidden');
+    msg.textContent = '🔓 رمز صحيح — أهلاً بك مبكراً!';
+    msg.className = 'ok';
+    setScreens('start');
+    Voices.say('voice', 'أهلاً بالناجي… أنت دخلت مبكراً.', 1800);
+  }
+  function tryCode() {
+    const v = (input.value || '').replace(/\D/g, '');
+    if (v.length < 4) { msg.textContent = 'أدخل 4 أرقام'; msg.className = 'err'; return; }
+    if (v === EARLY) unlock();
+    else {
+      msg.textContent = 'رمز خاطئ — الرمز السري مخبأ داخل اللعبة…';
+      msg.className = 'err';
+      input.value = '';
+    }
+  }
+  go.onclick = tryCode;
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') tryCode(); });
+  input.addEventListener('input', e => {
+    if ((e.target.value || '').replace(/\D/g, '').length === 4) tryCode();
+  });
+
+  /* أي محاولة تغيير الصفحة ترجعه لنفس صفحة الإعلان */
+  addEventListener('hashchange', () => {
+    if (!unlocked && location.hash !== '#ad') location.hash = '#ad';
+  });
+  addEventListener('beforeunload', e => {
+    if (!unlocked) { e.preventDefault(); e.returnValue = 'الإعلان أولاً — أدخل الرمز للدخول'; }
+  });
+  setInterval(() => { if (!unlocked && gate.classList.contains('hidden')) showGate(); }, 2000);
+  if (!location.hash) { try { location.hash = '#ad'; } catch (e) {} }
+  tickCount();
+})();
