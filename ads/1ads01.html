@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YOU'RE DEAD — إعلان 1ads01</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#050607; color:#e8eaee; font-family:'Segoe UI',Tahoma,Arial,sans-serif; overflow-x:hidden; }
+  .wrap { max-width:720px; margin:0 auto; }
+
+  /* cinematic hero */
+  .hero { position:relative; height:430px; overflow:hidden;
+    background:linear-gradient(180deg,#0a0c0e 0%,#07080a 55%,#050607 100%); }
+  .fog { position:absolute; inset:0;
+    background:radial-gradient(ellipse at 50% 110%, rgba(140,150,160,.13), transparent 62%); }
+  .beam { position:absolute; top:-40px; left:34%; width:120px; height:560px;
+    background:linear-gradient(180deg, rgba(255,244,200,.16), rgba(255,244,200,0) 78%);
+    transform:rotate(14deg); filter:blur(6px); animation:sway 5.5s ease-in-out infinite; }
+  @keyframes sway { 0%,100%{ transform:rotate(14deg) translateX(0);} 50%{ transform:rotate(9deg) translateX(26px);} }
+  .ground { position:absolute; bottom:0; left:0; right:0; height:90px;
+    background:linear-gradient(180deg, transparent, #030405 70%);
+    border-top:1px solid rgba(160,168,178,.12); }
+  .tree { position:absolute; bottom:70px; width:4px; background:#0c0e10; border-radius:3px 3px 0 0; }
+  .tree::before, .tree::after { content:''; position:absolute; width:34px; height:2px; background:#0c0e10; border-radius:2px; }
+  .tree::before { top:22%; right:0; transform:rotate(-18deg); }
+  .tree::after { top:40%; left:0; transform:rotate(20deg); }
+  .t1 { right:9%; height:150px; } .t2 { right:20%; height:100px; } .t3 { left:8%; height:135px; } .t4 { left:19%; height:95px; }
+
+  .figure { position:absolute; bottom:64px; left:50%; transform:translateX(-50%); }
+  .fig-body { width:26px; height:74px; border-radius:12px 12px 4px 4px;
+    background:linear-gradient(90deg,#14171a,#1d2126 60%,#101315); }
+  .fig-head { position:absolute; top:-19px; left:50%; transform:translateX(-50%);
+    width:19px; height:19px; border-radius:50%; background:radial-gradient(circle at 36% 32%, #2b2f34, #131619 75%); }
+  .fig-legs { display:flex; gap:9px; justify-content:center; }
+  .fig-legs i { width:8px; height:30px; background:#14171a; border-radius:2px 2px 0 0; }
+
+  .eyes { position:absolute; top:36%; left:64%; display:flex; gap:15px; opacity:0; animation:appear 6.5s ease-in-out infinite; }
+  .eyes i { width:13px; height:6px; border-radius:50%; background:#ff2a1a;
+    box-shadow:0 0 18px 6px rgba(255,42,26,.5); }
+  @keyframes appear { 0%,42%{opacity:0;} 52%,76%{opacity:1;} 88%,100%{opacity:0;} }
+
+  .title { position:absolute; top:9%; left:0; right:0; text-align:center; }
+  .title h1 { font-size:54px; font-weight:900; letter-spacing:6px; color:#e9ecef;
+    text-shadow:0 0 26px rgba(224,72,72,.35), 0 4px 18px #000; }
+  .title h1 span { color:#e04848; }
+  .glitch { animation:glitch 3.4s infinite; }
+  @keyframes glitch { 0%,92%,100%{ transform:none; filter:none; }
+    93%{ transform:translateX(-2px) skewX(-2deg); filter:brightness(1.6);}
+    94%{ transform:translateX(2px); } 96%{ transform:none; } }
+  .tagline { margin-top:8px; color:#98a0aa; font-size:15px; letter-spacing:1px; }
+  .tagline b { color:#d8dde2; }
+  .hero-date { margin-top:12px; display:inline-block; border:1px solid rgba(245,185,66,.45); color:#f5b942;
+    font-size:14px; font-weight:700; padding:7px 18px; border-radius:18px; background:rgba(10,10,12,.55); }
+  .hero-date b { color:#ffd98a; }
+
+  /* body sections */
+  .inner { padding:26px 22px 60px; }
+  .badge { display:inline-block; border:1px solid #3a4048; color:#8a919b; font-size:11px;
+    padding:4px 12px; border-radius:12px; letter-spacing:1px; margin-bottom:14px; }
+  .beats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .beat { border:1px solid #262b31; border-radius:14px; padding:16px 14px; background:#0b0d10; }
+  .beat .ic { font-size:24px; margin-bottom:8px; }
+  .beat h3 { font-size:14.5px; margin-bottom:5px; color:#e8eaee; }
+  .beat p { color:#8f97a1; font-size:12.5px; line-height:1.8; }
+
+  .cta-row { margin-top:26px; display:flex; gap:12px; align-items:center; justify-content:center; flex-wrap:wrap; }
+  .cta { display:inline-block; background:#e04848; color:#fff; font-weight:800; font-size:16px;
+    padding:13px 42px; border-radius:26px; text-decoration:none;
+    box-shadow:0 8px 26px rgba(224,72,72,.35); }
+  .cta2 { display:inline-block; border:1px solid #4a515b; color:#cfd4da; font-weight:700; font-size:14px;
+    padding:12px 28px; border-radius:26px; text-decoration:none; }
+  .cta.locked { background:#2a2e35; color:#c9ced6; box-shadow:0 8px 26px rgba(0,0,0,.5);
+    border:1px solid #4a515b; cursor:not-allowed; }
+  .count-wrap { margin-top:20px; text-align:center; border:1px solid rgba(224,72,72,.4); border-radius:16px;
+    padding:18px 12px; background:linear-gradient(180deg,#0d0f12,#090a0c); }
+  .count-label { color:#8f97a1; font-size:13px; margin-bottom:10px; letter-spacing:.5px; }
+  .count { font-size:26px; font-weight:900; color:#e04848; letter-spacing:2px; direction:ltr;
+    text-shadow:0 0 18px rgba(224,72,72,.35); }
+  .count.done { color:#f5b942; text-shadow:0 0 18px rgba(245,185,66,.4); }
+
+  .secret-row { margin-top:16px; text-align:center; }
+  .secret-link { color:#5a626c; font-size:12px; letter-spacing:.5px; cursor:pointer;
+    border-bottom:1px dashed #3a4048; padding-bottom:2px; }
+  .secret-link:hover { color:#8f97a1; }
+  .secret-box { margin-top:10px; display:inline-flex; gap:8px; align-items:center; }
+  .secret-input { width:88px; text-align:center; font-size:18px; letter-spacing:6px; direction:ltr;
+    background:#0b0d10; border:1px solid #3a4048; border-radius:10px; color:#e8eaee; padding:9px 6px; outline:none; }
+  .secret-input:focus { border-color:#59c9ff; box-shadow:0 0 12px rgba(89,201,255,.25); }
+  .secret-go { background:#59c9ff; border:none; color:#06222f; font-weight:800; font-size:13px;
+    padding:10px 20px; border-radius:10px; cursor:pointer; }
+  .secret-msg { margin-top:8px; font-size:12.5px; min-height:18px; }
+  .secret-msg.err { color:#e04848; }
+  .secret-msg.ok { color:#f5b942; }
+  .hidden { display:none !important; }
+  .note { text-align:center; color:#6c737c; font-size:11.5px; margin-top:10px; }
+  .release { text-align:center; margin-top:22px; padding:13px; border:1px solid #3a4048; border-radius:14px;
+    background:linear-gradient(180deg,#0c0e11,#08090b); color:#b7bdc5; font-size:15px; }
+  .release b { color:#f5b942; font-size:17px; }
+
+  .quote { margin-top:30px; border-right:4px solid #e04848; padding:4px 14px; color:#b7bdc5; font-size:15px; line-height:2; }
+  .quote b { color:#e8eaee; }
+  .wm { position:fixed; bottom:10px; left:12px; color:#3a4048; font-size:10px; letter-spacing:2px; }
+
+  @media (max-width:560px){ .title h1{font-size:40px;} .beats{grid-template-columns:1fr;} .hero{height:370px;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="fog"></div>
+    <div class="beam"></div>
+    <div class="tree t1"></div><div class="tree t2"></div><div class="tree t3"></div><div class="tree t4"></div>
+    <div class="ground"></div>
+    <div class="figure"><div class="fig-head"></div><div class="fig-body"></div><div class="fig-legs"><i></i><i></i></div></div>
+    <div class="eyes"><i></i><i></i></div>
+    <div class="title">
+      <h1 class="glitch">YOU'RE <span>DEAD</span></h1>
+      <div class="tagline">«هو يسمع خطواتك… <b>حتى وأنت صامت</b>»</div>
+      <div class="hero-date">🗓️ ينزل رسمياً — <b>3 يناير 2027</b></div>
+    </div>
+  </div>
+
+  <div class="inner">
+    <div class="badge">إعلان رسمي — الإصدار 18</div>
+    <div class="beats">
+      <div class="beat">
+        <div class="ic">🔦</div>
+        <h3>عدّة ناجٍ واحدة</h3>
+        <p>كشاف، بطارية، زجاجات، مسدس — كل مورد يُحسب عليك. كل خطأ يكلفك حياتك.</p>
+      </div>
+      <div class="beat">
+        <div class="ic">👹</div>
+        <h3>المت stalk</h3>
+        <p>وحش يطاردك بذكاء: يسمع الضجيج، يحقق في أثر رصاصك، ولا يمل من الانتظار.</p>
+      </div>
+      <div class="beat">
+        <div class="ic">🗝️</div>
+        <h3>٦ فصول</h3>
+        <p>من الغابة الملعونة إلى القرية الرمادية… وحتى قلعة MALGRAV نفسه.</p>
+      </div>
+    </div>
+
+    <div class="quote">
+      <b>«رمز البوابة مخبأ في المتاهة غرب البداية.»</b><br>
+      اقرأ اللوح… واعبر. لكن اعرف أن قراءتك لفتت انتباههم.
+    </div>
+
+    <div class="cta-row" id="locked-ui">
+      <span class="cta locked" id="locked-btn">🔒 تنزل في 3 يناير 2027</span>
+    </div>
+    <div class="secret-row" id="secret-ui">
+      <span class="secret-link" id="secret-link">🔑 عندك رمز مبكر؟</span>
+      <div class="secret-box hidden" id="secret-box">
+        <input id="secret-code" class="secret-input" inputmode="numeric" maxlength="4"
+          placeholder="••••" autocomplete="off" aria-label="الرمز المبكر">
+        <button id="secret-go" class="secret-go">دخول</button>
+      </div>
+      <div class="secret-msg" id="secret-msg"></div>
+    </div>
+    <div class="cta-row hidden" id="early-ui">
+      <a class="cta" href="https://raw.githubusercontent.com/esamsaif397-oss/GitHub-/main/youre-dead-v18.apk">⬇️ وصول مبكر — حمّل الإصدار 18</a>
+      <a class="cta2" href="https://github.esamsaif397-6f8.workers.dev/">🎮 العب أونلاين</a>
+    </div>
+    <div class="count-wrap">
+      <div class="count-label">الوقت المتبقي للنزول — 2027/1/3</div>
+      <div class="count" id="count">-- يوم : -- ساعة : -- دقيقة : -- ثانية</div>
+    </div>
+    <div class="release">🗓️ النزول الرسمي: <b>الأحد 3 يناير 2027</b> — 2027/1/3</div>
+    <div class="note">الوصول المبكر لمن يعرف الرمز • مجاناً • يعمل دون اتصال • أندرويد 5.0 وأحدث</div>
+  </div>
+</div>
+<div class="wm">1ads01 — INTERNAL PREVIEW / غير منشور</div>
+<script>
+(function () {
+  var el = document.getElementById('count');
+  var target = new Date(2027, 0, 3, 0, 0, 0);
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function tick() {
+    var d = target - new Date();
+    if (d <= 0) {
+      el.textContent = 'اللعبة نزلت! 🎉';
+      el.classList.add('done');
+      return;
+    }
+    var s = Math.floor(d / 1000);
+    var days = Math.floor(s / 86400);
+    var h = Math.floor((s % 86400) / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    var sec = s % 60;
+    el.textContent = days + ' يوم : ' + pad(h) + ' ساعة : ' + pad(m) + ' دقيقة : ' + pad(sec) + ' ثانية';
+    setTimeout(tick, 1000);
+  }
+  tick();
+})();
+
+(function () {
+  var link = document.getElementById('secret-link');
+  var box = document.getElementById('secret-box');
+  var input = document.getElementById('secret-code');
+  var go = document.getElementById('secret-go');
+  var msg = document.getElementById('secret-msg');
+  var lockedUi = document.getElementById('locked-ui');
+  var earlyUi = document.getElementById('early-ui');
+  var EARLY_CODE = '0256';
+
+  function unlock() {
+    msg.textContent = '🔓 رمز صحيح — الوصول المبكر مفتوح!';
+    msg.className = 'secret-msg ok';
+    box.classList.add('hidden');
+    link.classList.add('hidden');
+    lockedUi.classList.add('hidden');
+    earlyUi.classList.remove('hidden');
+  }
+  function tryCode() {
+    var v = (input.value || '').replace(/\D/g, '');
+    if (v.length < 4) { msg.textContent = 'أدخل 4 أرقام'; msg.className = 'secret-msg err'; return; }
+    if (v === EARLY_CODE) { unlock(); }
+    else {
+      msg.textContent = 'رمز خاطئ — رمز المتاهة مخبأ في اللعبة نفسها…';
+      msg.className = 'secret-msg err';
+      input.value = '';
+    }
+  }
+  link.onclick = function () { box.classList.remove('hidden'); input.focus(); };
+  go.onclick = tryCode;
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter') tryCode(); });
+  input.addEventListener('input', function (e) {
+    if ((e.target.value || '').replace(/\D/g, '').length === 4) tryCode();
+  });
+})();
+</script>
+</body>
+</html>
