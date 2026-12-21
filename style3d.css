@@ -357,3 +357,7 @@ body.cine #cine-skip { display: block; }
 .set-row span { color:#c8cdd4; font-size:15px; text-align:right; }
 .set-row input { width:120px; padding:9px; font-size:20px; letter-spacing:8px; text-align:center; background:#0c0d10; border:1px solid #4a5058; color:#ffe08a; outline:none; direction:ltr; }
 .set-note { margin:12px 0 4px; font-size:13px; color:#8a9098; border-top:1px solid #33373d; padding-top:12px; }
+
+.cl-status { color: #e04848; font-size: 15px; font-weight: 700; margin-top: 14px;
+  letter-spacing: 1px; transition: color .4s ease; }
+.cl-status.open { color: #59c9ff; text-shadow: 0 0 12px rgba(89,201,255,.6); }

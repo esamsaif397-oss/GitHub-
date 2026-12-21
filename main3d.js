@@ -1747,9 +1747,14 @@ $('btn-start').onclick = () => { if (SETTINGS.search) openCodeGate(); else { S.p
 $('btn-continue').onclick = () => startGame(true);
 $('btn-controls').onclick = playControlsCine;
 $('btn-settings').onclick = openSettings;
+function maybeAutoCheck(v) {
+  const digits = String(v || '').replace(/\D/g, '');
+  if (digits.length === 4) checkCode();
+}
 $('cl-btn').onclick = checkCode;
 $('cl-search').onclick = startPrologue;
 $('cl-code').addEventListener('keydown', e => { if (e.key === 'Enter') checkCode(); });
+$('cl-code').addEventListener('input', e => maybeAutoCheck(e.target.value));
 $('set-search').onclick = () => {
   SETTINGS.search = !SETTINGS.search;
   $('set-search').textContent = SETTINGS.search ? 'مفعّل' : 'موقوف';
@@ -1786,6 +1791,9 @@ function openCodeGate() {
   $('codelock').classList.remove('hidden');
   $('cl-code').value = '';
   $('cl-msg').textContent = '';
+  const st = $('cl-status');
+  st.textContent = '🔒 مقفل';
+  st.classList.remove('open');
   S.mode = 'codelock';
   AudioSys.init();
   AudioSys.resume();
@@ -1794,8 +1802,12 @@ function openCodeGate() {
 }
 
 function checkCode() {
+  if (S.mode !== 'codelock') return;
   const v = $('cl-code').value.trim();
   if (v === S.mazeCode || v === '0256') {
+    const st = $('cl-status');
+    st.textContent = '🔓 انفتح — تدخل تلقائياً';
+    st.classList.add('open');
     $('codelock').classList.add('hidden');
     S.prologue = false;
     startGame(false);
@@ -1979,9 +1991,13 @@ function tryPickup() {
     $('codelock').classList.remove('hidden');
     $('cl-code').value = MAZE.code;
     $('cl-msg').textContent = '';
+    const stT = $('cl-status');
+    stT.textContent = '🔒 مقفل';
+    stT.classList.remove('open');
     S.mode = 'codelock';
     if (document.pointerLockElement) document.exitPointerLock();
     Voices.say('voice', 'قرأتَ الرمز… لكن ضجيجك لفت انتباههم.', 1500);
+    setTimeout(() => { if (S.mode === 'codelock') { $('cl-code').value = MAZE.code; maybeAutoCheck($('cl-code').value); } }, 1300);
     return;
   }
 
