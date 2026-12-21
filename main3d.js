@@ -50,6 +50,7 @@ const S = {
   shake: 0, stumble: 0,
   danger: 0, scareT: 0,
   gateOpen: false,
+  knowsCode: false,
   saved: null,
 };
 
@@ -728,11 +729,41 @@ const ethanLimbs = {};
   strapClipL.position.set(-0.16, 1.3, -0.25);
   const strapClipR = strapClipL.clone(); strapClipR.position.x = 0.16; parts.push(strapClipR);
 
+  const holsterLeather = new THREE.MeshStandardMaterial({ color: 0x1a1712, roughness: 0.8 });
+  const strapLeather = new THREE.MeshStandardMaterial({ color: 0x241f18, roughness: 0.9 });
+  const holsterStrap = cast(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.92, 0.03), strapLeather));
+  holsterStrap.position.set(0.13, 1.48, -0.2); holsterStrap.rotation.z = 0.6;
+  const holsterStrapB = cast(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.92, 0.03), strapLeather));
+  holsterStrapB.position.set(0.13, 1.48, 0.2); holsterStrapB.rotation.z = 0.6;
+  const holsterBody = cast(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.24, 0.11), holsterLeather));
+  holsterBody.position.set(-0.27, 0.9, -0.16); holsterBody.rotation.z = 0.12;
+  const holsterGrip = cast(new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.09, 0.05),
+    new THREE.MeshStandardMaterial({ color: 0x2e2620, roughness: 0.7 })));
+  holsterGrip.position.set(-0.29, 1.04, -0.16); holsterGrip.rotation.z = 0.12;
+  const radio = cast(new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.13, 0.045),
+    new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.6 })));
+  radio.position.set(-0.18, 1.58, -0.25);
+  const radioAnt = cast(new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.15, 6), metal));
+  radioAnt.position.set(-0.205, 1.71, -0.25);
+  const radioClip = cast(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.02, 0.02), metal));
+  radioClip.position.set(-0.18, 1.51, -0.25);
+
   if (!Controls.touch) for (const p of parts) p.castShadow = true;
 
   ethan.add(...parts);
   const padL = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 8), jacket);
   const padR = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 8), jacket);
+  const gloveMat = new THREE.MeshStandardMaterial({ color: 0x1e2024, roughness: 1 });
+  const watchBand = new THREE.MeshStandardMaterial({ color: 0x15140f, roughness: 0.7 });
+  const kneePadMat = new THREE.MeshStandardMaterial({ color: 0x191b1f, roughness: 1 });
+  const gloveCuffL = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.08, 0.1, 10), gloveMat);
+  const gloveCuffR = gloveCuffL.clone();
+  const knuckleL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.05, 0.04), gloveMat);
+  const knuckleR = knuckleL.clone();
+  const watchL = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.02, 6, 12), watchBand);
+  const watchFaceL = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.015, 10), metal);
+  const kneePadL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.06), kneePadMat);
+  const kneePadR = kneePadL.clone();
   const fingersL = new THREE.Group(); const fingersR = new THREE.Group();
   for (let i = -1.5; i <= 1.5; i++) {
     const fL = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.055, 2, 5), skin);
@@ -744,24 +775,32 @@ const ethanLimbs = {};
   armL.position.set(0, -0.36, 0); handL.position.set(0, -0.76, 0);
   thumbL.position.set(0.05, -0.72, -0.05); thumbL.rotation.z = -0.7;
   elbowL.position.set(0, -0.36, 0.01); cuffL.position.set(0, -0.66, 0);
+  gloveCuffL.position.set(0, -0.71, 0); knuckleL.position.set(0, -0.76, -0.06);
+  watchL.position.set(0, -0.62, 0); watchL.rotation.x = Math.PI / 2;
+  watchFaceL.position.set(0, -0.62, -0.06); watchFaceL.rotation.x = Math.PI / 2;
   padL.position.set(0, -0.02, 0);
-  ethanLimbs.armL.add(armL, padL, elbowL, cuffL, handL, thumbL, fingersL); ethan.add(ethanLimbs.armL);
+  ethanLimbs.armL.add(armL, padL, elbowL, cuffL, handL, thumbL, fingersL,
+    gloveCuffL, knuckleL, watchL, watchFaceL); ethan.add(ethanLimbs.armL);
   ethanLimbs.armR = new THREE.Group(); ethanLimbs.armR.position.set(0.42, 1.78, 0);
   armR.position.set(0, -0.36, 0); handR.position.set(0, -0.76, 0);
   thumbR.position.set(-0.05, -0.72, -0.05); thumbR.rotation.z = 0.7;
   elbowR.position.set(0, -0.36, 0.01); cuffR.position.set(0, -0.66, 0);
+  gloveCuffR.position.set(0, -0.71, 0); knuckleR.position.set(0, -0.76, -0.06);
   padR.position.set(0, -0.02, 0);
-  ethanLimbs.armR.add(armR, padR, elbowR, cuffR, handR, thumbR, fingersR); ethan.add(ethanLimbs.armR);
+  ethanLimbs.armR.add(armR, padR, elbowR, cuffR, handR, thumbR, fingersR,
+    gloveCuffR, knuckleR); ethan.add(ethanLimbs.armR);
   ethanLimbs.legL = new THREE.Group(); ethanLimbs.legL.position.set(-0.14, 1.02, 0);
   thighL.position.set(0, -0.24, 0); kneeL.position.set(0, -0.5, 0);
   calfL.position.set(0, -0.78, 0); bootL.position.set(0, -0.96, -0.04);
   bootSoleL.position.set(0, -1.015, -0.04); bootCuffL.position.set(0, -0.9, 0);
-  ethanLimbs.legL.add(thighL, kneeL, calfL, bootL, bootSoleL, bootCuffL); ethan.add(ethanLimbs.legL);
+  kneePadL.position.set(0, -0.5, -0.11);
+  kneePadR.position.set(0, -0.5, -0.11);
+  ethanLimbs.legL.add(thighL, kneeL, calfL, bootL, bootSoleL, bootCuffL, kneePadL); ethan.add(ethanLimbs.legL);
   ethanLimbs.legR = new THREE.Group(); ethanLimbs.legR.position.set(0.14, 1.02, 0);
   thighR.position.set(0, -0.24, 0); kneeR.position.set(0, -0.5, 0);
   calfR.position.set(0, -0.78, 0); bootR.position.set(0, -0.96, -0.04);
   bootSoleR.position.set(0, -1.015, -0.04); bootCuffR.position.set(0, -0.9, 0);
-  ethanLimbs.legR.add(thighR, kneeR, calfR, bootR, bootSoleR, bootCuffR); ethan.add(ethanLimbs.legR);
+  ethanLimbs.legR.add(thighR, kneeR, calfR, bootR, bootSoleR, bootCuffR, kneePadR); ethan.add(ethanLimbs.legR);
   for (const grp of [ethanLimbs.legL, ethanLimbs.legR]) {
     for (let i = 0; i < 3; i++) {
       const lace = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.016, 0.03), sole);
@@ -836,6 +875,20 @@ const ethanLimbs = {};
 
   g.add(torso, hips, shoulders, head, jaw, hornL, hornR,
     limbArmL, limbArmR, limbLegL, limbLegR, eL, eR);
+  const neckC = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.38, 4, 8), skin);
+  neckC.position.set(0, 2.86, 0.12); neckC.rotation.x = 0.55;
+  g.add(neckC);
+  for (const [grp, sx] of [[limbArmL, -1], [limbArmR, 1]]) {
+    const es = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.2, 5), clawMat);
+    es.position.set(sx * 0.11, -0.78, 0);
+    es.rotation.z = sx > 0 ? -1.25 : 1.25;
+    grp.add(es);
+  }
+  for (const [px, py, pz, s] of [[-0.34, 2.62, -0.05, 1], [0.34, 2.62, -0.05, 1], [0.1, 2.2, 0.28, 1.3], [-0.12, 1.6, 0.3, 1.2]]) {
+    const wet = new THREE.Mesh(new THREE.SphereGeometry(0.13 * s, 8, 6), skinWet);
+    wet.position.set(px, py, pz); wet.scale.set(1.4, 0.7, 0.9);
+    g.add(wet);
+  }
   for (let i = 0; i < 6; i++) {
     const sp = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.16 + 0.08 * Math.sin(i * 1.1), 5), clawMat);
     sp.position.set(0, 2.78 - i * 0.17, -0.26);
@@ -1486,6 +1539,7 @@ function snapshot() {
     ammoTaken: ammoMeshes.map(a => a.userData.taken),
     gunTaken: gunMesh.userData.taken,
     gateOpen: S.gateOpen,
+    knowsCode: !!S.knowsCode,
     chapter: S.chapter,
     logsTaken: villageLogs.map(l => l.userData.taken),
     portalOpen: exitPortal.userData.open,
@@ -1509,6 +1563,7 @@ function applySnapshot(s) {
   ammoMeshes.forEach((a, i) => { a.userData.taken = !!(s.ammoTaken && s.ammoTaken[i]); a.visible = !(s.ammoTaken && s.ammoTaken[i]); });
   gunMesh.userData.taken = !!s.gunTaken; gunMesh.visible = !s.gunTaken;
   S.gateOpen = s.gateOpen;
+  S.knowsCode = !!s.knowsCode;
   gateSlab.visible = !s.gateOpen;
   gateGlow.intensity = s.gateOpen ? 6 : 0;
   S.chapter = s.chapter ?? 0;
@@ -1810,6 +1865,7 @@ function checkCode() {
     st.classList.add('open');
     $('codelock').classList.add('hidden');
     S.prologue = false;
+    S.knowsCode = true;
     startGame(false);
     Voices.say('voice', 'عرفتَ الرمز… والآن هم يعرفون أنك هنا. اركض.', 2400);
   } else {
@@ -1984,6 +2040,7 @@ function tryPickup() {
   if (S.prologue && MAZE.pos && Math.hypot(S.pos.x - MAZE.pos.x, S.pos.z - MAZE.pos.z) < 2.6) {
     AudioSys.page();
     flashMsg('وجدته! الرمز ' + MAZE.code.split('').join(' ') + ' — أدخله في البوابة');
+    S.knowsCode = true;
     S.prologue = false;
     MONSTER.obj.visible = true;
     MONSTER.state = 'wander';
@@ -2201,8 +2258,17 @@ function tryPickup() {
   }
   if (S.gateOpen && S.chapter === 0 && Math.hypot(S.pos.x - gate.position.x, S.pos.z - gate.position.z) < 5) startChapter1();
   else if (!S.gateOpen && Math.hypot(S.pos.x - gate.position.x, S.pos.z - gate.position.z) < 6) {
-    flashMsg(`🔒 البوابة مقفلة — اجمع ٥ صفحات (${S.pages}/5)`);
-    AudioSys.toggle();
+    if (S.knowsCode) {
+      S.gateOpen = true;
+      gateSlab.visible = false;
+      gateGlow.intensity = 6;
+      AudioSys.door();
+      flashMsg('🔓 الرمز صحيح — البوابة انفتحت! اعبرها للدخول');
+      Voices.say('voice', 'تعرف رمزي… ادخل.', 2000);
+    } else {
+      flashMsg(`🔒 البوابة مقفلة — اللوح بالرمز في المتاهة غرب البداية، أو اجمع ٥ صفحات (${S.pages}/5)`);
+      AudioSys.toggle();
+    }
   }
 }
 
@@ -2264,6 +2330,7 @@ function setupVillage() {
   S.mode = 'play';
   lockPointer();
   updateHud();
+  flashMsg('🗺️ خريطة جديدة: القرية الرمادية — الفصل الأول. الهدف بالأعلى.');
   Voices.say('ethan', 'قرية كاملة… كلها رماد. ماذا حدث هنا؟', 1200);
 }
 
