@@ -361,3 +361,12 @@ body.cine #cine-skip { display: block; }
 .cl-status { color: #e04848; font-size: 15px; font-weight: 700; margin-top: 14px;
   letter-spacing: 1px; transition: color .4s ease; }
 .cl-status.open { color: #59c9ff; text-shadow: 0 0 12px rgba(89,201,255,.6); }
+
+/* start countdown overlay */
+#start-count { position: fixed; inset: 0; z-index: 60; background: rgba(3,4,6,.92);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+#start-count.hidden { display: none; }
+#start-count-label { color: #8a919b; font-size: 18px; letter-spacing: 2px; }
+#start-count-num { color: #e04848; font-size: 110px; font-weight: 900;
+  text-shadow: 0 0 40px rgba(224,72,72,.5), 0 6px 24px #000; animation: countPulse 1s ease infinite; }
+@keyframes countPulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.12); opacity: .82; } }

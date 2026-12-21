@@ -51,6 +51,7 @@ const S = {
   danger: 0, scareT: 0,
   gateOpen: false,
   knowsCode: false,
+  gateMode: false,
   saved: null,
 };
 
@@ -1798,10 +1799,39 @@ document.addEventListener('pointerlockchange', () => {
 });
 $('note-overlay').addEventListener('click', () => { if (S.mode === 'note') closeNote(); });
 
-$('btn-start').onclick = () => { if (SETTINGS.search) openCodeGate(); else { S.prologue = false; startGame(false); } };
+$('btn-start').onclick = () => beginCountdownStart();
 $('btn-continue').onclick = () => startGame(true);
 $('btn-controls').onclick = playControlsCine;
 $('btn-settings').onclick = openSettings;
+
+function beginCountdownStart() {
+  ['start', 'death', 'win', 'pause'].forEach(id => $(id).classList.add('hidden'));
+  AudioSys.init();
+  AudioSys.resume();
+  S.mode = 'count';
+  const el = $('start-count');
+  el.classList.remove('hidden');
+  let n = 3;
+  const step = () => {
+    if (S.mode !== 'count') { el.classList.add('hidden'); return; }
+    if (n > 0) {
+      $('start-count-num').textContent = n;
+      n--;
+      setTimeout(step, 1000);
+    } else {
+      $('start-count-num').textContent = 'انطلق!';
+      setTimeout(() => {
+        el.classList.add('hidden');
+        S.prologue = false;
+        S.gateMode = false;
+        startGame(false);
+        flashMsg('أنت في الغابة — البوابة شرقاً. اضغط E قربها لإدخال الرمز');
+        Voices.say('ethan', 'غابة… ميتة. من أين أبدأ؟', 1400);
+      }, 700);
+    }
+  };
+  step();
+}
 function maybeAutoCheck(v) {
   const digits = String(v || '').replace(/\D/g, '');
   if (digits.length === 4) checkCode();
@@ -1838,6 +1868,7 @@ function openSettings() {
 }
 
 function openCodeGate() {
+  S.gateMode = false;
   S.mazeCode = SETTINGS.fixedCode || String(1000 + Math.floor(Math.random() * 9000));
   MAZE.code = S.mazeCode;
   updateCodeTablet();
@@ -1856,6 +1887,22 @@ function openCodeGate() {
   Voices.say('voice', 'الرمز مخبأ في المتاهة… وهم يبحثون عنك أيضاً.', 1200);
 }
 
+function openGateCodeEntry() {
+  S.gateMode = true;
+  S.mazeCode = SETTINGS.fixedCode || '0256';
+  ['start', 'death', 'win', 'pause'].forEach(id => $(id).classList.add('hidden'));
+  $('cl-search').classList.add('hidden');
+  $('codelock').classList.remove('hidden');
+  $('cl-code').value = '';
+  $('cl-msg').textContent = 'أدخل رمز البوابة — 4 أرقام';
+  const st = $('cl-status');
+  st.textContent = '🔒 مقفل';
+  st.classList.remove('open');
+  S.mode = 'codelock';
+  if (document.pointerLockElement) document.exitPointerLock();
+  Voices.say('voice', 'بوابة مقفلة… الرمز وين؟', 1500);
+}
+
 function checkCode() {
   if (S.mode !== 'codelock') return;
   const v = $('cl-code').value.trim();
@@ -1864,18 +1911,33 @@ function checkCode() {
     st.textContent = '🔓 انفتح — تدخل تلقائياً';
     st.classList.add('open');
     $('codelock').classList.add('hidden');
+    $('cl-search').classList.remove('hidden');
     S.prologue = false;
     S.knowsCode = true;
+    if (S.gateMode) {
+      S.gateMode = false;
+      S.gateOpen = true;
+      gateSlab.visible = false;
+      gateGlow.intensity = 6;
+      AudioSys.door();
+      S.mode = 'play';
+      lockPointer();
+      flashMsg('🔓 الرمز صحيح — البوابة انفتحت! اعبرها للدخول');
+      Voices.say('voice', 'تعرف رمزي… ادخل.', 2000);
+      return;
+    }
     startGame(false);
     Voices.say('voice', 'عرفتَ الرمز… والآن هم يعرفون أنك هنا. اركض.', 2400);
   } else {
-    $('cl-msg').textContent = 'رمز خاطئ — الرمز مخبأ في المتاهة غرب البداية';
+    $('cl-msg').textContent = S.gateMode ? 'رمز خاطئ — البوابة لن تفتح' : 'رمز خاطئ — الرمز مخبأ في المتاهة غرب البداية';
     $('cl-code').value = '';
   }
 }
 
 function startPrologue() {
+  S.gateMode = false;
   $('codelock').classList.add('hidden');
+  $('cl-search').classList.remove('hidden');
   S.prologue = true;
   startGame(false);
   flashMsg('اعثر على لوح الرمز في المتاهة — غرب البداية، اتبع شعاع الضوء');
@@ -2266,8 +2328,7 @@ function tryPickup() {
       flashMsg('🔓 الرمز صحيح — البوابة انفتحت! اعبرها للدخول');
       Voices.say('voice', 'تعرف رمزي… ادخل.', 2000);
     } else {
-      flashMsg(`🔒 البوابة مقفلة — اللوح بالرمز في المتاهة غرب البداية، أو اجمع ٥ صفحات (${S.pages}/5)`);
-      AudioSys.toggle();
+      openGateCodeEntry();
     }
   }
 }
