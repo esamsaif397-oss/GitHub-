@@ -404,3 +404,8 @@ body.cine #cine-skip { display: block; }
 #ag-msg.err { color: #e04848; }
 #ag-msg.ok { color: #f5b942; }
 .ag-note { margin-top: 14px; color: #5a626c; font-size: 11.5px; letter-spacing: .5px; }
+.ag-install { display: inline-block; margin-top: 16px; background: #1f7a3d; border: 1px solid #2ea45a;
+  color: #dff5e6; font-weight: 800; font-size: 14px; padding: 11px 30px; border-radius: 22px;
+  text-decoration: none; box-shadow: 0 6px 20px rgba(46,164,90,.3); }
+.ag-install:active { transform: scale(.97); }
+.ag-install + .ag-note { margin-top: 12px; }
