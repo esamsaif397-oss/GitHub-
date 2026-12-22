@@ -216,31 +216,67 @@ function updateAtmosphere(dt, t) {
   moonDisc.position.set(camera.position.x - 100, 128, camera.position.z - 190);
   moonDisc.lookAt(camera.position);
   gradePass.uniforms.uTime.value = t / 1000;
-  const rp = rainGeo.attributes.position.array;
-  for (let i = 0; i < RAIN_N; i++) {
-    rp[i * 3 + 1] -= (15 + (i % 7)) * dt;
-    if (rp[i * 3 + 1] < 0) {
-      rp[i * 3 + 1] = 26;
-      rp[i * 3] = (Math.random() - 0.5) * 70;
-      rp[i * 3 + 2] = (Math.random() - 0.5) * 70;
+  const qcfg = QUALITY[Q];
+  rain.visible = qcfg.rain && (S.mode === 'play' || S.mode === 'pause');
+  if (rain.visible) {
+    const rp = rainGeo.attributes.position.array;
+    for (let i = 0; i < RAIN_N; i++) {
+      rp[i * 3 + 1] -= (15 + (i % 7)) * dt;
+      if (rp[i * 3 + 1] < 0) {
+        rp[i * 3 + 1] = 26;
+        rp[i * 3] = (Math.random() - 0.5) * 70;
+        rp[i * 3 + 2] = (Math.random() - 0.5) * 70;
+      }
     }
+    rainGeo.attributes.position.needsUpdate = true;
   }
-  rainGeo.attributes.position.needsUpdate = true;
   rain.position.set(S.pos.x, 0, S.pos.z);
-  rain.visible = S.mode === 'play' || S.mode === 'pause';
-  const dp = dustGeo.attributes.position.array;
-  for (let i = 0; i < DUST_N; i++) {
-    dp[i * 3] += Math.sin(t * 0.4 + dustSeed[i]) * 0.12 * dt;
-    dp[i * 3 + 1] += Math.cos(t * 0.55 + dustSeed[i] * 1.7) * 0.08 * dt;
-    if (dp[i * 3 + 1] < 0.2) dp[i * 3 + 1] = 4.6;
-    if (dp[i * 3 + 1] > 4.8) dp[i * 3 + 1] = 0.3;
+  dust.visible = qcfg.dust && (S.mode === 'play' || S.mode === 'pause');
+  if (dust.visible) {
+    const dp = dustGeo.attributes.position.array;
+    for (let i = 0; i < DUST_N; i++) {
+      dp[i * 3] += Math.sin(t * 0.4 + dustSeed[i]) * 0.12 * dt;
+      dp[i * 3 + 1] += Math.cos(t * 0.55 + dustSeed[i] * 1.7) * 0.08 * dt;
+      if (dp[i * 3 + 1] < 0.2) dp[i * 3 + 1] = 4.6;
+      if (dp[i * 3 + 1] > 4.8) dp[i * 3 + 1] = 0.3;
+    }
+    dustGeo.attributes.position.needsUpdate = true;
   }
-  dustGeo.attributes.position.needsUpdate = true;
   dust.position.set(S.pos.x, 0, S.pos.z);
-  dust.visible = S.mode === 'play' || S.mode === 'pause';
   const torchOn = S.torch && S.battery > 0 && (S.mode === 'play' || S.mode === 'pause');
-  beamMesh.material.opacity = torchOn ? 0.032 + Math.random() * 0.02 : 0;
+  beamMesh.material.opacity = qcfg.beam && torchOn ? 0.032 + Math.random() * 0.02 : 0;
 }
+
+/* ---------- v25 performance: quality tiers, battery saver, auto-downgrade ---------- */
+const QUALITY = {
+  saver:    { label: 'موفر الطاقة', frameMs: 34, pr: 1, bloom: false, rain: false, dust: false, beam: false, shadows: false },
+  balanced: { label: 'متوازن',     frameMs: 0,  pr: Math.min(devicePixelRatio, Controls.touch ? 1.75 : 2), bloom: true, rain: true, dust: true, beam: true, shadows: !Controls.touch },
+  high:     { label: 'جودة عالية', frameMs: 0,  pr: Math.min(devicePixelRatio, 2), bloom: true, rain: true, dust: true, beam: true, shadows: !Controls.touch },
+};
+let Q = 'balanced';
+try { const q = localStorage.getItem('yd_quality'); if (QUALITY[q]) Q = q; } catch (e) {}
+let _autoSaved = false;
+function applyQuality() {
+  const cfg = QUALITY[Q];
+  renderer.setPixelRatio(cfg.pr);
+  if (composer.setPixelRatio) composer.setPixelRatio(cfg.pr);
+  composer.setSize(innerWidth, innerHeight);
+  bloom.enabled = cfg.bloom;
+  renderer.shadowMap.enabled = cfg.shadows;
+  if (!cfg.rain) rain.visible = false;
+  if (!cfg.dust) dust.visible = false;
+  document.querySelectorAll('#pause .q-btns button').forEach(b =>
+    b.classList.toggle('q-on', b.dataset.q === Q));
+  try { localStorage.setItem('yd_quality', Q); } catch (e) {}
+}
+(function wireQuality() {
+  const row = document.querySelector('#pause .q-btns');
+  if (!row) return;
+  row.querySelectorAll('button').forEach(b => {
+    b.onclick = () => { Q = b.dataset.q; _autoSaved = Q === 'saver'; applyQuality(); };
+  });
+  applyQuality();
+})();
 
 const torch = new THREE.SpotLight(0xffe6b0, 60, 45, 0.42, 0.45, 1.6);
 if (!Controls.touch) {
@@ -3616,11 +3652,14 @@ function playFinaleWords() {
 }
 
 /* ---------- loop ---------- */
-let lastT = 0;
+let lastT = 0, lastFrame = 0, _fpsT = 0, _fpsN = 0;
 function loop(t) {
   requestAnimationFrame(loop);
+  const qcfg = QUALITY[Q];
+  if (qcfg.frameMs && t - lastFrame < qcfg.frameMs - 3) return;
   const dt = Math.min(0.05, (t - lastT) / 1000 || 0);
   lastT = t;
+  lastFrame = t;
 
   if (S.mode === 'cine') {
     Cinematic.update(dt, camera);
@@ -3671,6 +3710,19 @@ function loop(t) {
 
   if (S.mode === 'death') torch.intensity = Math.max(0, torch.intensity - dt * 400);
   composer.render();
+
+  /* anti-overheat: auto-drop to battery saver if fps stays low while playing */
+  _fpsT += dt; _fpsN++;
+  if (_fpsT >= 6) {
+    const fps = _fpsN / _fpsT;
+    _fpsT = 0; _fpsN = 0;
+    if (S.mode === 'play' && fps < 24 && Q !== 'saver' && !_autoSaved) {
+      Q = 'saver';
+      _autoSaved = true;
+      applyQuality();
+      flashMsg('🔋 فعّل موفر الطاقة تلقائيًا — حرارة وأداء أفضل');
+    }
+  }
 }
 requestAnimationFrame(loop);
 
