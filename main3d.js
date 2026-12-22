@@ -248,10 +248,13 @@ function updateAtmosphere(dt, t) {
 }
 
 /* ---------- v25 performance: quality tiers, battery saver, auto-downgrade ---------- */
+/* saver keeps EVERY visual effect on — it cuts cost via internal resolution,
+   30fps cap and particle fractions, so it looks full-quality while staying cool */
+const _dpr = Math.min(devicePixelRatio, 2);
 const QUALITY = {
-  saver:    { label: 'موفر الطاقة', frameMs: 34, pr: 1, bloom: false, rain: false, dust: false, beam: false, shadows: false },
-  balanced: { label: 'متوازن',     frameMs: 0,  pr: Math.min(devicePixelRatio, Controls.touch ? 1.75 : 2), bloom: true, rain: true, dust: true, beam: true, shadows: !Controls.touch },
-  high:     { label: 'جودة عالية', frameMs: 0,  pr: Math.min(devicePixelRatio, 2), bloom: true, rain: true, dust: true, beam: true, shadows: !Controls.touch },
+  saver:    { label: 'موفر الطاقة', frameMs: 34, pr: Math.max(0.8, _dpr * 0.55), bloom: true, rain: true, dust: true, beam: true, shadows: false, rainFrac: 0.45, dustFrac: 0.5 },
+  balanced: { label: 'متوازن',     frameMs: 0,  pr: Math.min(_dpr, Controls.touch ? 1.75 : 2), bloom: true, rain: true, dust: true, beam: true, shadows: !Controls.touch, rainFrac: 1, dustFrac: 1 },
+  high:     { label: 'جودة عالية', frameMs: 0,  pr: _dpr, bloom: true, rain: true, dust: true, beam: true, shadows: !Controls.touch, rainFrac: 1, dustFrac: 1 },
 };
 let Q = 'balanced';
 try { const q = localStorage.getItem('yd_quality'); if (QUALITY[q]) Q = q; } catch (e) {}
@@ -263,8 +266,8 @@ function applyQuality() {
   composer.setSize(innerWidth, innerHeight);
   bloom.enabled = cfg.bloom;
   renderer.shadowMap.enabled = cfg.shadows;
-  if (!cfg.rain) rain.visible = false;
-  if (!cfg.dust) dust.visible = false;
+  rainGeo.setDrawRange(0, Math.floor(RAIN_N * (cfg.rainFrac ?? 1)));
+  dustGeo.setDrawRange(0, Math.floor(DUST_N * (cfg.dustFrac ?? 1)));
   document.querySelectorAll('#pause .q-btns button').forEach(b =>
     b.classList.toggle('q-on', b.dataset.q === Q));
   try { localStorage.setItem('yd_quality', Q); } catch (e) {}
