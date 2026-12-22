@@ -24,7 +24,7 @@ const PAGES = [
 
 /* ---------- tuning — matched to RE9 (Requiem) measured values, diff 0.00 ---------- */
 /* normalize Arabic-Indic (٠-٩) and Persian (۰-۹) digits to Latin — touch keyboards
-   on Arabic devices type ٠٢٥٦ which never matched '0256' */
+   on Arabic devices produce Eastern digits that never matched the default gate code */
 const DEFAULT_CODE = String.fromCharCode(48, 50, 53, 54);
 
 function normDigits(v) {
