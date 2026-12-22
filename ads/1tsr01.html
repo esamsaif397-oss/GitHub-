@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YOU'RE DEAD — التشويقة</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { height:100%; }
+  body { background:#000; color:#e8eaee; font-family:'Segoe UI',Tahoma,Arial,sans-serif;
+    overflow:hidden; user-select:none; -webkit-user-select:none; }
+
+  .stage { position:fixed; inset:0; background:#000; }
+
+  /* layers */
+  .fog { position:absolute; inset:-20%;
+    background:radial-gradient(ellipse at 50% 115%, rgba(140,150,160,.14), transparent 60%);
+    opacity:0; transition:opacity 2.5s; }
+  .vignette { position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(ellipse at center, transparent 42%, rgba(0,0,0,.88) 100%); }
+  .grain { position:absolute; inset:-50%; pointer-events:none; opacity:.05;
+    background-image:repeating-conic-gradient(#fff 0% .0001%, transparent .0002% .0004%);
+    animation:grain .38s steps(3) infinite; }
+  @keyframes grain { 0%{transform:translate(0,0)} 33%{transform:translate(-2%,1%)} 66%{transform:translate(1%,-2%)} 100%{transform:translate(0,0)} }
+  .flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; }
+  .redwash { position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(ellipse at 50% 50%, rgba(160,20,10,.28), transparent 70%); opacity:0; transition:opacity 1.2s; }
+
+  .tree { position:absolute; bottom:0; width:5px; background:#08090b; border-radius:4px 4px 0 0;
+    opacity:0; transition:opacity 2s; }
+  .tree::before, .tree::after { content:''; position:absolute; width:44px; height:3px; background:#08090b; border-radius:3px; }
+  .tree::before { top:20%; right:0; transform:rotate(-16deg); }
+  .tree::after { top:38%; left:0; transform:rotate(19deg); }
+
+  .eyes { position:absolute; display:flex; gap:22px; opacity:0; cursor:pointer; z-index:5; }
+  .eyes i { width:16px; height:7px; border-radius:50%; background:#ff2a1a;
+    box-shadow:0 0 22px 8px rgba(255,42,26,.55); animation:blink 4.2s infinite; }
+  .eyes i:nth-child(2){ animation-delay:.08s; }
+  @keyframes blink { 0%,88%,100%{opacity:1} 92%,95%{opacity:.1} }
+
+  .txt { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    text-align:center; padding:0 8%; z-index:4; opacity:0; transform:translateY(14px);
+    transition:opacity 1.6s, transform 1.6s; pointer-events:none; }
+  .txt.on { opacity:1; transform:translateY(0); }
+  .txt p { font-size:clamp(20px,4.6vw,34px); font-weight:300; letter-spacing:1px; line-height:2;
+    color:#c8cdd4; text-shadow:0 2px 22px #000; }
+  .txt p b { color:#e04848; font-weight:700; }
+  .txt.small p { font-size:clamp(15px,3vw,20px); color:#8a919b; }
+
+  .bigtitle { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; z-index:6; opacity:0; transition:opacity 1s; pointer-events:none; }
+  .bigtitle.on { opacity:1; }
+  .bigtitle h1 { font-size:clamp(44px,11vw,96px); font-weight:900; letter-spacing:8px; color:#e9ecef;
+    text-shadow:0 0 34px rgba(224,72,72,.4), 0 6px 26px #000; }
+  .bigtitle h1 span { color:#e04848; }
+  .glitch { animation:glitch 2.8s infinite; }
+  @keyframes glitch { 0%,90%,100%{ transform:none; filter:none; }
+    92%{ transform:translateX(-3px) skewX(-2deg); filter:brightness(1.7); }
+    94%{ transform:translateX(3px); } 96%{ transform:none; } }
+
+  /* countdown end screen */
+  .end { position:absolute; inset:0; display:none; flex-direction:column; align-items:center;
+    justify-content:center; gap:22px; z-index:7; text-align:center; padding:20px; }
+  .end.on { display:flex; }
+  .end .lbl { color:#8a919b; font-size:15px; letter-spacing:2px; }
+  .end .cnt { font-size:clamp(22px,5.4vw,40px); font-weight:700; color:#f5b942;
+    text-shadow:0 0 24px rgba(245,185,66,.3); direction:ltr; }
+  .end .next { color:#e04848; font-size:clamp(18px,4vw,26px); font-weight:700; letter-spacing:3px;
+    animation:pulse 2.4s infinite; }
+  @keyframes pulse { 0%,100%{opacity:.55} 50%{opacity:1} }
+  .end .row { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; }
+  .btn { display:inline-block; padding:12px 26px; border-radius:22px; text-decoration:none;
+    font-weight:700; font-size:15px; border:1px solid #3a4048; color:#c8cdd4; background:#0b0d10; }
+  .btn.play { border-color:rgba(224,72,72,.55); color:#ffb0a6; background:rgba(224,72,72,.08); }
+
+  /* start gate */
+  .gate { position:fixed; inset:0; z-index:20; display:flex; flex-direction:column; gap:18px;
+    align-items:center; justify-content:center; background:#000; cursor:pointer; text-align:center; padding:20px; }
+  .gate h2 { font-size:clamp(30px,7vw,52px); font-weight:900; letter-spacing:6px; color:#e9ecef;
+    text-shadow:0 0 28px rgba(224,72,72,.35); }
+  .gate h2 span { color:#e04848; }
+  .gate .sub { color:#8a919b; font-size:14px; letter-spacing:1px; }
+  .gate .playbtn { margin-top:8px; width:92px; height:92px; border-radius:50%;
+    border:2px solid rgba(224,72,72,.6); display:flex; align-items:center; justify-content:center;
+    animation:pulse 2s infinite; }
+  .gate .playbtn::after { content:''; border-style:solid; border-width:16px 0 16px 26px;
+    border-color:transparent transparent transparent #ff6b5e; margin-right:-6px; }
+  .gate .warn { color:#565d66; font-size:12px; margin-top:6px; }
+
+  .skip { position:fixed; bottom:16px; left:16px; z-index:15; opacity:0; transition:opacity 1s;
+    color:#565d66; font-size:13px; background:rgba(8,9,11,.7); border:1px solid #22262c;
+    border-radius:16px; padding:7px 16px; cursor:pointer; }
+  .skip.on { opacity:1; }
+  .shake { animation:shake .5s; }
+  @keyframes shake { 0%,100%{transform:none} 20%{transform:translate(-8px,3px)} 40%{transform:translate(7px,-4px)}
+    60%{transform:translate(-5px,2px)} 80%{transform:translate(4px,-2px)} }
+
+  .secret { position:fixed; inset:auto 0 0 0; z-index:30; padding:14px; text-align:center;
+    background:rgba(10,4,4,.92); border-top:1px solid rgba(224,72,72,.4); color:#ffb0a6;
+    font-size:14px; letter-spacing:1px; display:none; }
+  .secret.on { display:block; animation:pulse 2s infinite; }
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+  <div class="fog" id="fog"></div>
+  <div class="redwash" id="redwash"></div>
+  <div id="trees"></div>
+  <div class="eyes" id="eyes"><i></i><i></i></div>
+  <div class="txt" id="txt"><p></p></div>
+  <div class="bigtitle" id="bigtitle"><h1 class="glitch">YOU'RE <span>DEAD</span></h1></div>
+  <div class="flash" id="flash"></div>
+  <div class="vignette"></div>
+  <div class="grain"></div>
+
+  <div class="end" id="end">
+    <div class="lbl">النزول الرسمي</div>
+    <div class="cnt" id="cnt">--</div>
+    <div class="next">أنت المقبل.</div>
+    <div class="row">
+      <a class="btn play" href="https://github.esamsaif397-6f8.workers.dev/">🎮 العب الآن — وصول مبكر</a>
+      <button class="btn" id="replay">↺ إعادة التشويقة</button>
+    </div>
+  </div>
+</div>
+
+<button class="skip" id="skip">تخطي ⏭</button>
+<div class="secret" id="secret">🕯️ التقطت الشاشة شيئًا… الرمز مخبأ داخل الغابة نفسها.</div>
+
+<div class="gate" id="gate">
+  <h2>YOU'RE <span>DEAD</span></h2>
+  <div class="sub">التشويقة الرسمية — يُنصح بتشغيل الصوت 🎧</div>
+  <div class="playbtn"></div>
+  <div class="warn">⚠️ تحتوي مشاهد مضيئة مفاجئة</div>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const stage=$('stage'), fog=$('fog'), redwash=$('redwash'), treesBox=$('trees'),
+        eyes=$('eyes'), txt=$('txt'), bigtitle=$('bigtitle'), flash=$('flash'),
+        end=$('end'), gate=$('gate'), skipBtn=$('skip'), secret=$('secret');
+
+  for (let i=0;i<9;i++){
+    const t=document.createElement('div'); t.className='tree';
+    const h=90+Math.random()*180;
+    t.style.height=h+'px';
+    t.style[(i%2?'left':'right')]=(3+Math.random()*36)+'%';
+    t.style.transform='scaleX('+(0.6+Math.random()*1.1)+')';
+    treesBox.appendChild(t);
+  }
+
+  /* ---------- audio (fully synthesized, no files) ---------- */
+  let AC=null, master=null;
+  function audioInit(){
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    master=AC.createGain(); master.gain.value=.7; master.connect(AC.destination);
+    const drone=AC.createGain(); drone.gain.value=.12;
+    const lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=220;
+    [55,55.8,110.4].forEach(f=>{
+      const o=AC.createOscillator(); o.type='sawtooth'; o.frequency.value=f;
+      o.connect(lp); o.start();
+    });
+    lp.connect(drone); drone.connect(master);
+  }
+  function thump(vol,t){
+    const o=AC.createOscillator(), g=AC.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(64,t); o.frequency.exponentialRampToValueAtTime(38,t+.14);
+    g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0001,t+.22);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t+.25);
+  }
+  function heartbeat(times,period){
+    let t=AC.currentTime+.05;
+    for(let i=0;i<times;i++){ thump(.55,t); thump(.35,t+period*.32); t+=period; }
+    return t;
+  }
+  function whisper(dur){
+    const t=AC.currentTime, n=AC.sampleRate*dur, buf=AC.createBuffer(1,n,AC.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*(0.3+0.7*Math.sin(Math.PI*i/n));
+    const src=AC.createBufferSource(); src.buffer=buf;
+    const bp=AC.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=2100; bp.Q.value=2.5;
+    const g=AC.createGain(); g.gain.value=.05;
+    src.connect(bp); bp.connect(g); g.connect(master); src.start(t);
+  }
+  function growl(){
+    const t=AC.currentTime, o=AC.createOscillator(), g=AC.createGain(), ws=AC.createWaveShaper();
+    const curve=new Float32Array(256);
+    for(let i=0;i<256;i++){ const x=i/128-1; curve[i]=Math.tanh(3.2*x); }
+    ws.curve=curve;
+    o.type='sawtooth'; o.frequency.setValueAtTime(82,t);
+    o.frequency.exponentialRampToValueAtTime(34,t+1.6);
+    g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.5,t+.25);
+    g.gain.exponentialRampToValueAtTime(.0001,t+1.9);
+    o.connect(ws); ws.connect(g); g.connect(master); o.start(t); o.stop(t+2);
+  }
+  function hit(){
+    const t=AC.currentTime, n=AC.sampleRate*.5, buf=AC.createBuffer(1,n,AC.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);
+    const src=AC.createBufferSource(); src.buffer=buf;
+    const g=AC.createGain(); g.gain.value=.55;
+    src.connect(g); g.connect(master); src.start(t);
+  }
+  function whoosh(){
+    const t=AC.currentTime, n=AC.sampleRate*1.1, buf=AC.createBuffer(1,n,AC.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(Math.sin(Math.PI*i/n),2);
+    const src=AC.createBufferSource(); src.buffer=buf;
+    const lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=700;
+    const g=AC.createGain(); g.gain.value=.16;
+    src.connect(lp); lp.connect(g); g.connect(master); src.start(t);
+  }
+
+  /* ---------- timeline ---------- */
+  let timers=[], done=false, secretFound=false, clicks=0;
+  const wait=ms=>timers.push(setTimeout(()=>{},0)); // placeholder cleared below
+  function at(ms,fn){ timers.push(setTimeout(fn,ms)); }
+  function setTxt(html,small){
+    txt.classList.remove('on');
+    setTimeout(()=>{
+      txt.querySelector('p').innerHTML=html;
+      txt.classList.toggle('small',!!small);
+      txt.classList.add('on');
+    },1600);
+  }
+  function flashNow(dur){
+    flash.style.transition='none'; flash.style.opacity='.9';
+    requestAnimationFrame(()=>{ flash.style.transition='opacity '+dur+'s'; flash.style.opacity='0'; });
+  }
+
+  function scene1(){ at(300,()=>{ fog.style.opacity='1'; document.querySelectorAll('.tree').forEach(t=>t.style.opacity='1'); whoosh(); });
+    at(1200,()=>setTxt('قبل عام… اختفت مجموعة مراهقين في <b>غابة الشمال</b>.'));
+  }
+  function scene2(){ at(6800,()=>{ setTxt('لم يُعثر إلا على <b>شريط تسجيل واحد</b>.',true); whisper(2.2); });
+    at(8000,()=>{ stage.classList.add('shake'); setTimeout(()=>stage.classList.remove('shake'),520); });
+  }
+  function scene3(){
+    at(14000,()=>{
+      txt.classList.remove('on');
+      eyes.style.top='38%'; eyes.style.left='58%';
+      eyes.style.opacity='1'; redwash.style.opacity='1';
+      growl();
+      if (AC) heartbeat(14,0.85);
+      eyes.onclick=()=>{ clicks++; if(clicks===3){ secretFound=true; secret.classList.add('on'); setTimeout(()=>secret.classList.remove('on'),7000); } };
+    });
+    at(16500,()=>setTxt('ما خرج من هناك… <b>لم يكن وحده</b>.'));
+  }
+  function scene4(){
+    at(23000,()=>{
+      txt.classList.remove('on');
+      flashNow(.6); hit();
+      at(300,()=>{ eyes.style.opacity='0'; redwash.style.opacity='0'; bigtitle.classList.add('on'); growl(); });
+    });
+  }
+  function finish(){
+    at(28500,()=>{
+      bigtitle.classList.remove('on'); fog.style.opacity='0';
+      document.querySelectorAll('.tree').forEach(t=>t.style.opacity='0');
+      end.classList.add('on'); skipBtn.classList.remove('on'); done=true;
+      startCount();
+    });
+  }
+  function startCount(){
+    const target=new Date('2027-01-03T00:00:00');
+    const el=$('cnt');
+    const tick=()=>{
+      const ms=Math.max(0,target-new Date());
+      const d=Math.floor(ms/864e5), h=Math.floor(ms%864e5/36e5), m=Math.floor(ms%36e5/6e4), s=Math.floor(ms%6e4/1e3);
+      el.textContent=d+' يوم : '+h+' ساعة : '+m+' دقيقة : '+s+' ثانية';
+      if(!done) return;
+      requestAnimationFrame(tick);
+    };
+    tick();
+  }
+  function play(){
+    timers.forEach(clearTimeout); timers=[];
+    done=false; clicks=0;
+    txt.classList.remove('on'); bigtitle.classList.remove('on');
+    end.classList.remove('on'); eyes.style.opacity='0'; redwash.style.opacity='0';
+    fog.style.opacity='0'; document.querySelectorAll('.tree').forEach(t=>t.style.opacity='0');
+    secret.classList.remove('on');
+    skipBtn.classList.add('on');
+    scene1(); scene2(); scene3(); scene4(); finish();
+  }
+
+  gate.addEventListener('click',()=>{
+    gate.style.display='none';
+    try{ audioInit(); }catch(e){}
+    play();
+  });
+  skipBtn.addEventListener('click',()=>{
+    timers.forEach(clearTimeout); timers=[];
+    txt.classList.remove('on'); bigtitle.classList.remove('on');
+    eyes.style.opacity='0'; redwash.style.opacity='0';
+    end.classList.add('on'); skipBtn.classList.remove('on'); done=true; startCount();
+  });
+  $('replay').addEventListener('click',e=>{ e.preventDefault(); play(); });
+
+  /* secret: type the maze code anywhere */
+  let buf='';
+  document.addEventListener('keydown',e=>{
+    if(!AC) return;
+    buf=(buf+(e.key||'')).slice(-4);
+    if(buf==='0256'){ secretFound=true; secret.classList.add('on'); setTimeout(()=>secret.classList.remove('on'),7000); }
+  });
+})();
+</script>
+</body>
+</html>
