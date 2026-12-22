@@ -58,7 +58,7 @@ const S = {
   crouch: false, hiding: false, hideTable: null,
   third: false,
   keys: {},
-  shake: 0, stumble: 0, adrenaline: 0,
+  shake: 0, stumble: 0, adrenaline: 0, fearT: 0,
   danger: 0, scareT: 0,
   gateOpen: false,
   knowsCode: false,
@@ -70,7 +70,13 @@ const TREES = [];
 const MONSTER = {
   obj: null, pos: new THREE.Vector3(0, 0, -40),
   state: 'wander', target: new THREE.Vector3(),
-  stare: 0, chaseT: 0, investigateT: 0, growlT: 5, stunT: 0,
+  stare: 0, chaseT: 0, investigateT: 0, growlT: 5, stunT: 0, catchCd: 0,
+  /* v25 adaptive AI: learns your habits, resists your tricks, attacks hard */
+  ai: {
+    torchResist: 0, bottleResist: 0, stuns: 0, rage: 0,
+    pounceT: 0, pounceCd: 6, pounceTarget: new THREE.Vector3(),
+    screamCd: 14, hideHabit: 0, saidPounce: false,
+  },
 };
 const BOSS = {
   obj: null, limbs: null, eyes: [],
@@ -2360,6 +2366,8 @@ function startGame(fromSave) {
   BOSS.bounds = null;
   S.gateOpen = false; gateSlab.visible = true; gateGlow.intensity = 0;
   S._saidLow = false; S._saidFreeze = false;
+  S._saidAdapt = false; S._saidHide = false; S.fearT = 0;
+  MONSTER.ai = { torchResist: 0, bottleResist: 0, stuns: 0, rage: 0, pounceT: 0, pounceCd: 6, pounceTarget: new THREE.Vector3(), screamCd: 14, hideHabit: 0, saidPounce: false };
   S.pos.set(0, TUNE.EYE_STAND, 60); S.yaw = 0; S.pitch = 0; S.yawT = 0; S.pitchT = 0;
 
   if (S.prologue) {
@@ -2848,9 +2856,8 @@ function shoot() {
     const d = to.length();
     to.normalize();
     if (d < 35 && _dir.x * to.x + _dir.z * to.z > 0.97) {
-      MONSTER.stunT = 5;
+      stunMonster(5);
       MONSTER.state = 'stalk';
-      MONSTER.stare = 0;
       flashMsg('✋ أبطأته — اهرب الآن!');
       AudioSys.growl(0.2);
     }
@@ -2905,9 +2912,8 @@ function updateFlying(dt) {
          and even mid-chase the loud glass pulls it off your trail */
       const md = Math.hypot(f.mesh.position.x - MONSTER.pos.x, f.mesh.position.z - MONSTER.pos.z);
       if (MONSTER.state !== 'dormant' && md < 8) {
-        MONSTER.stunT = 4.5;
+        stunMonster(4.5 * (1 - Math.min(0.5, MONSTER.ai.bottleResist)));
         MONSTER.state = 'stalk';
-        MONSTER.stare = 0;
         S.adrenaline = Math.max(S.adrenaline || 0, 2.5);
         flashMsg('💥 كست الوحش بالزجاج — مصعوق! اهرب الآن');
         AudioSys.growl(0.35);
@@ -2960,9 +2966,33 @@ function hearRadius() {
   return TUNE.HEAR_BASE;
 }
 
+/* player-caused stun helper: feeds the adaptive AI (rage builds up) */
+function stunMonster(secs) {
+  const m = MONSTER, A = m.ai;
+  m.stunT = secs;
+  m.stare = 0;
+  A.stuns++;
+  A.bottleResist = Math.min(0.6, A.bottleResist + 0.15);
+  if (A.stuns >= 3 && A.rage <= 0) {
+    A.stuns = 0;
+    A.rage = 12;
+    A.pounceCd = 2;
+    if (m.obj) AudioSys.roar();
+    S.shake = 1.6;
+    flashMsg('😡 الوحش غضب! ١٢ ثانية — لا تعتمد على الكشاف');
+    Voices.say('monster', 'غضبي لا ينتهي…', 900);
+  }
+}
+
 function updateMonster(dt) {
   const m = MONSTER;
   if (m.state === 'dormant') return;
+  const A = m.ai;
+  if (A.pounceCd > 0) A.pounceCd -= dt;
+  if (A.screamCd > 0) A.screamCd -= dt;
+  if (A.rage > 0) A.rage -= dt;
+  A.torchResist = Math.max(0, A.torchResist - dt * 0.01);
+  A.bottleResist = Math.max(0, A.bottleResist - dt * 0.02);
   const toP = new THREE.Vector3().subVectors(S.pos, m.pos);
   toP.y = 0;
   const d = toP.length();
@@ -2987,6 +3017,14 @@ function updateMonster(dt) {
     S._saidFreeze = true;
     Voices.say('ethan', 'الكشاف يجمده… لا تطفئه!', 400);
   }
+  /* adaptive torch resistance: the more you freeze it, the less it works */
+  const frozen = inBeam && m.state !== 'chase' && A.rage <= 0 && A.torchResist < 1;
+  if (frozen) A.torchResist = Math.min(1, A.torchResist + dt * 0.035);
+  if (A.torchResist >= 1 && inBeam && m.state !== 'chase' && !S._saidAdapt) {
+    S._saidAdapt = true;
+    Voices.say('monster', 'عادتك كشفتني… تعلمت.', 600);
+    flashMsg('🧠 الوحش تاقلم على الكشاف — اهرب!');
+  }
 
   if (d < 45 && lookingAt > 0.75 && !S.hiding) {
     m.stare += dt;
@@ -3004,14 +3042,68 @@ function updateMonster(dt) {
 
   if (m.state === 'chase') {
     m.chaseT -= dt;
-    /* hiding breaks the chase unless it's right on top of you */
-    if (S.hiding && d > 6) { m.state = 'investigate'; m.investigateT = 5; m.target.set(S.pos.x, 0, S.pos.z); }
+    /* hiding breaks the chase — but the monster remembers your hiding spots */
+    if (S.hiding && d > 6) {
+      A.hideHabit++;
+      m.state = 'investigate';
+      m.investigateT = A.hideHabit >= 3 ? 14 : 5;
+      m.target.set(S.pos.x, 0, S.pos.z);
+      if (A.hideHabit === 3 && !S._saidHide) {
+        S._saidHide = true;
+        Voices.say('monster', 'مكان اختبائك… حفظته.', 600);
+        flashMsg('🧠 الوحش تعلم أين تختبئ!');
+      }
+    }
     else if (m.chaseT <= 0) m.state = 'stalk';
   }
 
+  /* ---- pounce (leap attack): windup then lunge at your position ---- */
+  const pounceRange = d >= 6 && d <= 16;
+  if (m.state === 'chase' && A.pounceCd <= 0 && A.pounceT <= 0 && pounceRange && !S.hiding && Math.random() < dt * (DIFF === 'nightmare' ? 0.5 : 0.25)) {
+    A.pounceT = 1.1;
+    A.pounceTarget.copy(S.pos);
+    A.pounceCd = 9;
+    if (!A.saidPounce) {
+      A.saidPounce = true;
+      Voices.say('ethan', 'بيقفز!! ابتعد!', 350);
+    }
+  }
+  if (A.pounceT > 0) {
+    A.pounceT -= dt;
+    if (A.pounceT > 0.6) {
+      /* windup: crouch, eyes flare (pose applied in the limb block below) */
+      if (m.limbs) for (const e of m.limbs.eyes) if (e.material) e.material.color.setRGB(2, 0.15, 0);
+    } else {
+      /* lunge */
+      const pd = new THREE.Vector3().subVectors(A.pounceTarget, m.pos).setY(0);
+      const pdl = pd.length();
+      if (pdl > 1.2 && A.pounceT > -0.3) {
+        pd.normalize();
+        m.pos.addScaledVector(pd, 22 * dt);
+        if (collides(m.pos.x, m.pos.z)) m.pos.addScaledVector(pd, -22 * dt);
+      } else {
+        A.pounceT = 0;
+        if (d < 2.4 && !S.hiding) hurtPlayer(35);
+      }
+    }
+  }
+
+  /* ---- primal scream: freezes your legs with fear ---- */
+  if (m.state === 'chase' && A.pounceT <= 0 && A.screamCd <= 0 && d < 25 && Math.random() < dt * (DIFF === 'nightmare' ? 0.3 : 0.15)) {
+    AudioSys.roar();
+    S.shake = 1.6;
+    S.fearT = 2.2;
+    A.screamCd = 22;
+    flashMsg('😱 صرخة مذعرة — رجلك ترتجف!');
+  }
+
   let sp = 0;
-  if (inBeam && m.state !== 'chase') {
+  if (A.pounceT > 0) {
+    /* pounce controls movement itself */
+  } else if (frozen) {
     sp = 0;
+  } else if (inBeam && m.state !== 'chase') {
+    /* adaptive AI: once torchResist builds, the freeze no longer holds */
   } else if (m.state === 'wander') {
     if (m.target.lengthSq() === 0 || m.pos.distanceTo(m.target) < 3) {
       const a = Math.random() * Math.PI * 2, r = 20 + Math.random() * 80;
@@ -3052,15 +3144,21 @@ function updateMonster(dt) {
   if (m.limbs) {
     const L = m.limbs;
     const now = performance.now() * 0.004;
-    const chasing = m.state === 'chase';
-    const amp = chasing ? 0.85 : sp > 0 ? 0.55 : 0.12;
-    L.legL.rotation.x = Math.sin(now) * amp;
-    L.legR.rotation.x = -Math.sin(now) * amp;
-    const reach = chasing ? -1.15 : -0.25;
-    L.armL.rotation.x = -Math.sin(now) * amp * 0.6 + reach;
-    L.armR.rotation.x = Math.sin(now) * amp * 0.6 + reach;
-    L.head.rotation.x = Math.sin(now * 0.7) * 0.09;
-    const glow = 0.6 + Math.abs(Math.sin(now * 2)) * 0.4 + (chasing ? 0.8 : 0);
+    if (A.pounceT > 0.6) {
+      /* pounce windup: coiled crouch, arms raised */
+      L.legL.rotation.x = L.legR.rotation.x = -0.7;
+      L.armL.rotation.x = L.armR.rotation.x = 0.9;
+    } else {
+      const chasing = m.state === 'chase';
+      const amp = A.pounceT > 0 ? 1.25 : chasing ? 0.85 : sp > 0 ? 0.55 : 0.12;
+      L.legL.rotation.x = Math.sin(now) * amp;
+      L.legR.rotation.x = -Math.sin(now) * amp;
+      const reach = chasing ? -1.15 : -0.25;
+      L.armL.rotation.x = -Math.sin(now) * amp * 0.6 + reach;
+      L.armR.rotation.x = Math.sin(now) * amp * 0.6 + reach;
+      L.head.rotation.x = Math.sin(now * 0.7) * 0.09;
+    }
+    const glow = 0.6 + Math.abs(Math.sin(now * 2)) * 0.4 + (m.state === 'chase' ? 0.8 : 0) + (A.rage > 0 ? 0.6 : 0) + (A.pounceT > 0 ? 1 : 0);
     for (const e of L.eyes) e.material.color.setRGB(glow, glow * 0.06, 0);
   }
 
@@ -3111,6 +3209,7 @@ function updatePlayer(dt) {
   if (S.adrenaline > 0) { S.adrenaline -= dt; sp = Math.max(sp, TUNE.RUN * 1.12); }
   if (S.stumble > 0.5) sp *= 0.85;
   if (S.hp < 35) sp *= 0.72;
+  if (S.fearT > 0) { S.fearT -= dt; sp *= 0.55; }
   let mx = 0, mz = 0;
   if (S.keys.KeyW) mz -= 1;
   if (S.keys.KeyS) mz += 1;
@@ -3498,6 +3597,7 @@ function setupCity() {
   MONSTER.pos.set(404, 0, 122);
   MONSTER.obj.visible = true;
   MONSTER.state = 'wander'; MONSTER.stunT = 0; MONSTER.stare = 0; MONSTER.chaseT = 0; MONSTER.investigateT = 0;
+  MONSTER.ai = { torchResist: 0, bottleResist: 0, stuns: 0, rage: 0, pounceT: 0, pounceCd: 6, pounceTarget: new THREE.Vector3(), screamCd: 14, hideHabit: 0, saidPounce: false };
   AudioSys.startAmbient();
   setScreens(null);
   S.mode = 'play';
@@ -3524,6 +3624,7 @@ function setupKingdom() {
   MONSTER.pos.set(602, 0, 122);
   MONSTER.obj.visible = true;
   MONSTER.state = 'wander'; MONSTER.stunT = 0; MONSTER.stare = 0; MONSTER.chaseT = 0; MONSTER.investigateT = 0;
+  MONSTER.ai = { torchResist: 0, bottleResist: 0, stuns: 0, rage: 0, pounceT: 0, pounceCd: 6, pounceTarget: new THREE.Vector3(), screamCd: 14, hideHabit: 0, saidPounce: false };
   AudioSys.startAmbient();
   setScreens(null);
   S.mode = 'play';
