@@ -47,7 +47,7 @@ const S = {
   crouch: false, hiding: false, hideTable: null,
   third: false,
   keys: {},
-  shake: 0, stumble: 0,
+  shake: 0, stumble: 0, adrenaline: 0,
   danger: 0, scareT: 0,
   gateOpen: false,
   knowsCode: false,
@@ -1998,8 +1998,9 @@ function startGame(fromSave) {
   S.battery = 100; S.torch = true; S.pages = 0; S.bottles = 0;
   S.hp = 100; S.ammo = 0; S.hasGun = false; S.zb = 0;
   S.danger = 0; S.shake = 0; S.crouch = false; S.hiding = false; S.third = false;
+  S.adrenaline = 0;
   MONSTER.pos.set(0, 0, -40);
-  MONSTER.state = 'wander'; MONSTER.stare = 0; MONSTER.chaseT = 0; MONSTER.investigateT = 0; MONSTER.stunT = 0;
+  MONSTER.state = 'wander'; MONSTER.stare = 0; MONSTER.chaseT = 0; MONSTER.investigateT = 0; MONSTER.stunT = 0; MONSTER.catchCd = 0;
   MONSTER.obj.visible = true;
   BOSS.active = false; BOSS.hp = 100; BOSS.phase = 1; BOSS.state = 'stalk'; BOSS.enraged = false;
   BOSS.pos.set(0, 0, -172); BOSS.obj.visible = false;
@@ -2457,16 +2458,14 @@ function winGame() {
 function die() {
   S.mode = 'death';
   S.scareT = 0.9;
-  AudioSys.stopAmbient();
-  AudioSys.stinger(1);
-  document.exitPointerLock();
+  try { setScreens('death'); } catch (e) {}
+  try { AudioSys.stopAmbient(); AudioSys.stinger(1); } catch (e) {}
+  try { document.exitPointerLock(); } catch (e) {}
   S._run.deaths = (S._run.deaths || 0) + 1;
-  STATS.deaths++;
-  statsMergeRun();
-  fillSummary('death-summary');
-  $('btn-load').classList.toggle('hidden', !S.saved);
-  setScreens('death');
-  Voices.say('monster', 'لن تغادر هذا العالم أبداً.', 500);
+  try { STATS.deaths++; statsMergeRun(); } catch (e) {}
+  try { fillSummary('death-summary'); } catch (e) {}
+  try { $('btn-load').classList.toggle('hidden', !S.saved); } catch (e) {}
+  try { Voices.say('monster', 'لن تغادر هذا العالم أبداً.', 500); } catch (e) {}
 }
 
 /* ---------- shooting: pistol (stun) & ZERO BREAKER (boss damage) ---------- */
@@ -2570,8 +2569,22 @@ function updateFlying(dt) {
       flying.splice(i, 1);
       AudioSys.footstep(true);
       AudioSys.pickup();
-      /* noise draws the monster to the impact point (unless it's already chasing YOU) */
-      if (MONSTER.state !== 'chase') {
+      /* direct hit or close crash stuns the monster — even mid-chase (RE9 bottle play) */
+      const md = Math.hypot(f.mesh.position.x - MONSTER.pos.x, f.mesh.position.z - MONSTER.pos.z);
+      if (MONSTER.state !== 'dormant' && md < 5) {
+        MONSTER.stunT = 3;
+        MONSTER.state = 'stalk';
+        MONSTER.stare = 0;
+        flashMsg('✨ كست الوحش بالزجاج — اهرب الآن!');
+        AudioSys.growl(0.3);
+      } else if (MONSTER.state !== 'dormant' && md < 14) {
+        /* loud crash nearby pulls it off your trail */
+        MONSTER.state = 'investigate';
+        MONSTER.investigateT = 8;
+        MONSTER.target.set(f.mesh.position.x, 0, f.mesh.position.z);
+        MONSTER.stare = 0;
+        flashMsg('🎧 تشتت — انتهز الفرصة واهرب!');
+      } else if (MONSTER.state !== 'chase') {
         MONSTER.state = 'investigate';
         MONSTER.investigateT = 8;
         MONSTER.target.set(f.mesh.position.x, 0, f.mesh.position.z);
@@ -2684,7 +2697,7 @@ function updateMonster(dt) {
       m.state = 'stalk';
     }
   } else if (m.state === 'chase') {
-    sp = TUNE.MON_CHASE * DIFFc().mon;
+    sp = Math.min(TUNE.MON_CHASE * DIFFc().mon, TUNE.RUN * 0.92);
     m.pos.addScaledVector(toP, sp * dt);
   }
 
@@ -2715,13 +2728,20 @@ function updateMonster(dt) {
   /* stumble while chased up close (RE9 Grace-stumble feel) */
   S.stumble = (m.state === 'chase' && d < 12) ? 1 : Math.max(0, S.stumble - dt * 2);
 
+  if (m.catchCd > 0) m.catchCd -= dt;
+
   if (d < TUNE.CATCH && S.mode === 'play' && !(S.hiding && d > 1.2)) {
-    hurtPlayer(60);
-    if (S.mode === 'play') {
-      m.stunT = 2.5;
-      m.state = 'stalk';
-      S.pos.addScaledVector(toP, -3.5);
-      if (collides(S.pos.x, S.pos.z)) S.pos.addScaledVector(toP, 1.8);
+    if (!(m.catchCd > 0)) {
+      m.catchCd = 5;
+      hurtPlayer(60);
+      if (S.mode === 'play') {
+        m.stunT = 3.5;
+        m.state = 'stalk';
+        S.pos.addScaledVector(toP, -5.5);
+        if (collides(S.pos.x, S.pos.z)) S.pos.addScaledVector(toP, 2.8);
+        S.adrenaline = 4;
+        flashMsg('🏃 اندفعة أخيرة — اهرب الآن!');
+      }
     }
   }
 
@@ -2733,7 +2753,7 @@ function updateMonster(dt) {
 
   S.danger = Math.max(0, 1 - d / 45) * (m.state === 'chase' ? 1 : 0.6);
   hud.vig.style.background =
-    `radial-gradient(ellipse at center, transparent 45%, rgba(${Math.floor(16 + 50 * S.danger)},0,0,${0.82 + 0.14 * S.danger}) 100%)`;
+    `radial-gradient(ellipse at center, transparent 45%, rgba(${Math.floor(16 + 50 * S.danger)},0,0,${0.6 + 0.16 * S.danger}) 100%)`;
   AudioSys.heartbeat(dt, S.danger);
 }
 
@@ -2749,6 +2769,7 @@ function updatePlayer(dt) {
 
   const run = ((S.keys.ShiftLeft || S.keys.ShiftRight || Controls.sprint)) && !S.crouch;
   let sp = S.crouch ? TUNE.CROUCH : (run ? TUNE.RUN : TUNE.WALK);
+  if (S.adrenaline > 0) { S.adrenaline -= dt; sp = Math.max(sp, TUNE.RUN * 1.12); }
   if (S.stumble > 0.5) sp *= 0.85;
   if (S.hp < 35) sp *= 0.72;
   let mx = 0, mz = 0;
