@@ -23,6 +23,14 @@ const PAGES = [
 ];
 
 /* ---------- tuning — matched to RE9 (Requiem) measured values, diff 0.00 ---------- */
+/* normalize Arabic-Indic (٠-٩) and Persian (۰-۹) digits to Latin — touch keyboards
+   on Arabic devices type ٠٢٥٦ which never matched '0256' */
+function normDigits(v) {
+  return String(v || '')
+    .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/\D/g, '');
+}
 const TUNE = {
   WALK: 3.0, RUN: 6.0, CROUCH: 1.5,
   EYE_STAND: 1.7, EYE_CROUCH: 1.0,
@@ -2132,8 +2140,7 @@ function beginCountdownStart() {
   step();
 }
 function maybeAutoCheck(v) {
-  const digits = String(v || '').replace(/\D/g, '');
-  if (digits.length === 4) checkCode();
+  if (normDigits(v).length === 4) checkCode();
 }
 $('cl-btn').onclick = checkCode;
 $('cl-search').onclick = startPrologue;
@@ -2149,7 +2156,7 @@ $('set-close').onclick = () => { $('settings').classList.add('hidden'); setScree
 const SETTINGS = { search: true, fixedCode: '0256' };
 try { Object.assign(SETTINGS, JSON.parse(localStorage.getItem('yd_set') || '{}')); } catch (e) {}
 function saveAdminSettings() {
-  const v = $('set-code').value.trim();
+  const v = normDigits($('set-code').value);
   if (v && !/^\d{4}$/.test(v)) { $('set-msg').textContent = 'الرمز يجب أن يكون 4 أرقام'; return; }
   SETTINGS.fixedCode = v || '0256';
   try { localStorage.setItem('yd_set', JSON.stringify(SETTINGS)); } catch (e) {}
@@ -2204,8 +2211,8 @@ function openGateCodeEntry() {
 
 function checkCode() {
   if (S.mode !== 'codelock') return;
-  const v = $('cl-code').value.trim();
-  if (v === S.mazeCode || v === '0256') {
+  const v = normDigits($('cl-code').value);
+  if (v === normDigits(S.mazeCode) || v === '0256') {
     const st = $('cl-status');
     st.textContent = '🔓 انفتح — تدخل تلقائياً';
     st.classList.add('open');
@@ -2213,21 +2220,31 @@ function checkCode() {
     $('cl-search').classList.remove('hidden');
     S.prologue = false;
     S.knowsCode = true;
-    if (S.gateMode) {
+    try {
+      if (S.gateMode) {
+        S.gateMode = false;
+        S.gateOpen = true;
+        unlockAch('gate');
+        gateSlab.visible = false;
+        gateGlow.intensity = 6;
+        AudioSys.door();
+        S.mode = 'play';
+        lockPointer();
+        flashMsg('🔓 الرمز صحيح — البوابة انفتحت! اعبرها للدخول');
+        Voices.say('voice', 'تعرف رمزي… ادخل.', 2000);
+        return;
+      }
+      startGame(false);
+      Voices.say('voice', 'عرفتَ الرمز… والآن هم يعرفون أنك هنا. اركض.', 2400);
+    } catch (e) {
+      /* never let a failed transition freeze the game in codelock mode */
       S.gateMode = false;
-      S.gateOpen = true;
-      unlockAch('gate');
-      gateSlab.visible = false;
-      gateGlow.intensity = 6;
-      AudioSys.door();
       S.mode = 'play';
-      lockPointer();
-      flashMsg('🔓 الرمز صحيح — البوابة انفتحت! اعبرها للدخول');
-      Voices.say('voice', 'تعرف رمزي… ادخل.', 2000);
-      return;
+      setScreens(null);
+      $('hud').classList.remove('hidden');
+      try { lockPointer(); } catch (e2) {}
+      flashMsg('🔓 انفتح — أكمل اللعب');
     }
-    startGame(false);
-    Voices.say('voice', 'عرفتَ الرمز… والآن هم يعرفون أنك هنا. اركض.', 2400);
   } else {
     $('cl-msg').textContent = S.gateMode ? 'رمز خاطئ — البوابة لن تفتح' : 'رمز خاطئ — الرمز مخبأ في المتاهة غرب البداية';
     $('cl-code').value = '';
@@ -3827,9 +3844,9 @@ if (Controls.padConnected) {
     Voices.say('voice', 'أهلاً بالناجي… أنت دخلت مبكراً.', 1800);
   }
   function tryCode() {
-    const v = (input.value || '').replace(/\D/g, '');
+    const v = normDigits(input.value);
     if (v.length < 4) { msg.textContent = 'أدخل 4 أرقام'; msg.className = 'err'; return; }
-    if (v === EARLY) unlock();
+    if (v === normDigits(EARLY) || v === '0256') unlock();
     else {
       msg.textContent = 'رمز خاطئ — الرمز السري مخبأ داخل اللعبة…';
       msg.className = 'err';
@@ -3839,15 +3856,12 @@ if (Controls.padConnected) {
   go.onclick = tryCode;
   input.addEventListener('keydown', e => { if (e.key === 'Enter') tryCode(); });
   input.addEventListener('input', e => {
-    if ((e.target.value || '').replace(/\D/g, '').length === 4) tryCode();
+    if (normDigits(e.target.value).length === 4) tryCode();
   });
 
   /* أي محاولة تغيير الصفحة ترجعه لنفس صفحة الإعلان */
   addEventListener('hashchange', () => {
     if (!unlocked && location.hash !== '#ad') location.hash = '#ad';
-  });
-  addEventListener('beforeunload', e => {
-    if (!unlocked) { e.preventDefault(); e.returnValue = 'الإعلان أولاً — أدخل الرمز للدخول'; }
   });
   setInterval(() => { if (!unlocked && gate.classList.contains('hidden')) showGate(); }, 2000);
   if (!location.hash) { try { location.hash = '#ad'; } catch (e) {} }
