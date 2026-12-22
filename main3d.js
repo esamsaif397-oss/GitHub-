@@ -3939,7 +3939,6 @@ if (Controls.padConnected) {
   const go = $('ag-go');
   const msg = $('ag-msg');
   const EARLY = SETTINGS.fixedCode || DEFAULT_CODE;
-  const RELEASE = new Date(2027, 0, 3, 0, 0, 0);
   let unlocked = false;
   let wrongTries = 0, lockUntil = 0;
 
@@ -3980,16 +3979,6 @@ if (Controls.padConnected) {
     msg.className = 'ok';
     setScreens('start');
     Voices.say('voice', 'أهلاً بالناجي… أنت دخلت مبكراً.', 1800);
-  }
-  function tryCode() {
-    const v = normDigits(input.value);
-    if (v.length < 4) { msg.textContent = 'أدخل 4 أرقام'; msg.className = 'err'; return; }
-    if (v === normDigits(EARLY) || v === DEFAULT_CODE) unlock();
-    else {
-      msg.textContent = 'رمز خاطئ — الرمز السري مخبأ داخل اللعبة…';
-      msg.className = 'err';
-      input.value = '';
-    }
   }
   go.onclick = tryCode;
   input.addEventListener('keydown', e => { if (e.key === 'Enter') tryCode(); });
