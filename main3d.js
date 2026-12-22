@@ -1922,6 +1922,7 @@ function applySnapshot(s) {
   kingdomGate.userData.light.intensity = s.kingdomGateOpen ? 5 : 0;
   S._mem = s.mem ? s.mem.slice() : [false, false, false];
   S._lakeSaid = !!s.lakeSaid;
+  updateHud();
   if (S.chapter === 1) {
     setChapterFog(1);
     S.pos.set(VILLAGE_SPAWN[0], TUNE.EYE_STAND, VILLAGE_SPAWN[1]);
@@ -2028,6 +2029,21 @@ function drawMap() {
     ctx.arc(toX(x), toY(z), r, 0, 7);
     ctx.fill();
   };
+
+  /* player arrow first — gate/record dots and the waypoint ring must stay visible above it */
+  const px = toX(S.pos.x), py = toY(S.pos.z);
+  const ang = Math.atan2(-Math.cos(S.yaw), -Math.sin(S.yaw));
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate(ang);
+  ctx.fillStyle = '#ff4040';
+  ctx.beginPath();
+  ctx.moveTo(8, 0);
+  ctx.lineTo(-5, 5);
+  ctx.lineTo(-5, -5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
   if (S.chapter === 0 || S.chapter === 5) {
     for (const p of pageMeshes) if (!p.userData.taken) dot(p.position.x, p.position.z, '#ffd54a', 4.5);
     for (const b of batteryMeshes) if (!b.userData.taken) dot(b.position.x, b.position.z, '#3fd46a', 3.5);
@@ -2057,26 +2073,16 @@ function drawMap() {
 
   const wp = waypointTarget();
   if (wp) {
-    ctx.strokeStyle = S.pages >= 5 ? 'rgba(255,213,74,.8)' : 'rgba(57,215,255,.8)';
-    ctx.lineWidth = 1.5;
+    const gateWp = (S.chapter === 0 && S.pages >= 5) ||
+      (S.chapter === 1 && exitPortal.userData.open) ||
+      (S.chapter === 2 && cityGate.userData.open) ||
+      (S.chapter === 3 && kingdomGate.userData.open);
+    ctx.strokeStyle = gateWp ? 'rgba(255,213,74,.9)' : 'rgba(57,215,255,.8)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(toX(wp.x), toY(wp.z), 10, 0, 7);
+    ctx.arc(toX(wp.x), toY(wp.z), 11, 0, 7);
     ctx.stroke();
   }
-
-  const px = toX(S.pos.x), py = toY(S.pos.z);
-  const ang = Math.atan2(-Math.cos(S.yaw), -Math.sin(S.yaw));
-  ctx.save();
-  ctx.translate(px, py);
-  ctx.rotate(ang);
-  ctx.fillStyle = '#ff4040';
-  ctx.beginPath();
-  ctx.moveTo(8, 0);
-  ctx.lineTo(-5, 5);
-  ctx.lineTo(-5, -5);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
 }
 
 function toggleMap() {
@@ -2607,6 +2613,7 @@ function tryPickup() {
           exitPortal.userData.light.intensity = 9;
           AudioSys.door();
           Voices.say('ethan', 'البوابة الغربية… هي الحقيقة. اخرج من هنا!', 2200);
+          saveGame();
         }
         updateHud();
         return;
@@ -3870,6 +3877,8 @@ function loop(t) {
     S._run.t += dt;
     S._asT = (S._asT || 90) - dt;
     if (S._asT <= 0) { S._asT = 90; autoSave(); }
+    S._hudT = (S._hudT || 0) - dt;
+    if (S._hudT <= 0) { S._hudT = 0.5; updateHud(); }
     updatePlayer(dt);
     autoGateCross();
     if (BOSS.active) updateBoss(dt);
