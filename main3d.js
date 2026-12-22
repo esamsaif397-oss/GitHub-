@@ -706,8 +706,12 @@ function waypointTarget() {
 function updateWaypoint() {
   const wp = waypointTarget();
   if (!wp || (S.mode !== 'play' && S.mode !== 'map')) { beacon.visible = false; return; }
-  const isGate = S.pages >= 5;
+  const isGate = (S.chapter === 0 && S.pages >= 5) ||
+    (S.chapter === 1 && exitPortal.userData.open) ||
+    (S.chapter === 2 && cityGate.userData.open) ||
+    (S.chapter === 3 && kingdomGate.userData.open);
   beacon.material.color.setHex(isGate ? 0xffd54a : 0x39d7ff);
+  beacon.material.opacity = isGate ? 0.38 : 0.22;
   beacon.position.x = wp.x;
   beacon.position.z = wp.z;
   beacon.visible = true;
@@ -2583,7 +2587,7 @@ function tryPickup() {
         openNote(LOG_TEXTS[l.userData.i]);
         if (n >= 3) {
           exitPortal.userData.open = true;
-          exitPortal.userData.light.intensity = 5;
+          exitPortal.userData.light.intensity = 9;
           AudioSys.door();
           Voices.say('ethan', 'البوابة الغربية… هي الحقيقة. اخرج من هنا!', 2200);
         }
@@ -2608,7 +2612,7 @@ function tryPickup() {
         openNote(CITY_TEXTS[r.userData.i]);
         if (n >= 3) {
           cityGate.userData.open = true;
-          cityGate.userData.light.intensity = 5;
+          cityGate.userData.light.intensity = 9;
           AudioSys.door();
           Voices.say('voice', 'المدينة تنتظرك… ولا شيء هناك ينام.', 2200);
         }
@@ -2640,7 +2644,7 @@ function tryPickup() {
         openNote(KINGDOM_TEXTS[r.userData.i]);
         if (n >= 3) {
           kingdomGate.userData.open = true;
-          kingdomGate.userData.light.intensity = 5;
+          kingdomGate.userData.light.intensity = 9;
           AudioSys.door();
           Voices.say('voice', 'افتحتها. تعال… انتظرك.', 2200);
         }
@@ -3194,6 +3198,15 @@ function updateMonster(dt) {
 }
 
 /* ---------- player movement (first & third person) ---------- */
+/* walking onto an opened chapter gate crosses it automatically — no E needed */
+function autoGateCross() {
+  if (S.mode !== 'play') return;
+  if (S.chapter === 1 && exitPortal.userData.open && Math.hypot(S.pos.x - exitPortal.position.x, S.pos.z - exitPortal.position.z) < 4.5) { winChapter1(); return; }
+  if (S.chapter === 2 && cityGate.userData.open && Math.hypot(S.pos.x - cityGate.position.x, S.pos.z - cityGate.position.z) < 4.5) { startChapter3(); return; }
+  if (S.chapter === 3 && kingdomGate.userData.open && Math.hypot(S.pos.x - kingdomGate.position.x, S.pos.z - kingdomGate.position.z) < 4.5) { startChapter4(); return; }
+  if (S.chapter === 0 && S.gateOpen && Math.hypot(S.pos.x - gate.position.x, S.pos.z - gate.position.z) < 5) startChapter1();
+}
+
 function updatePlayer(dt) {
   if (S.hiding) {
     S.pos.set(S.hideTable.x, TUNE.EYE_CROUCH - 0.5, S.hideTable.z);
@@ -3841,6 +3854,7 @@ function loop(t) {
     S._asT = (S._asT || 90) - dt;
     if (S._asT <= 0) { S._asT = 90; autoSave(); }
     updatePlayer(dt);
+    autoGateCross();
     if (BOSS.active) updateBoss(dt);
     else if (S.chapter <= 3) updateMonster(dt);
     updateFlying(dt);
