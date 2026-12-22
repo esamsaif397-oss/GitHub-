@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -91,17 +92,155 @@ const bloom = new UnrealBloomPass(
   new THREE.Vector2(innerWidth, innerHeight),
   Controls.touch ? 0.35 : 0.6, 0.55, 0.8);
 composer.addPass(bloom);
+/* cinematic grade: film grain + vignette + subtle chromatic aberration */
+const gradePass = new ShaderPass({
+  uniforms: {
+    tDiffuse: { value: null },
+    uTime: { value: 0 },
+    uGrain: { value: Controls.touch ? 0.03 : 0.042 },
+    uVig: { value: 0.34 },
+    uAberr: { value: 0.0015 },
+  },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uGrain, uVig, uAberr; varying vec2 vUv;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    void main(){
+      vec2 uv = vUv; vec2 d = uv - 0.5;
+      float r2 = dot(d, d);
+      vec2 off = d * uAberr * (0.5 + r2 * 2.2);
+      vec3 c;
+      c.r = texture2D(tDiffuse, uv + off).r;
+      c.g = texture2D(tDiffuse, uv).g;
+      c.b = texture2D(tDiffuse, uv - off).b;
+      c *= 1.0 - uVig * r2 * 1.7;
+      float g = hash(uv * vec2(1613.0, 907.0) + fract(uTime * 0.73) * 43.0) - 0.5;
+      c += g * uGrain;
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+    }`,
+});
+composer.addPass(gradePass);
 composer.addPass(new OutputPass());
 
 if (!Controls.touch) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 }
+torch.shadow.mapSize.set(2048, 2048);
 
 scene.add(new THREE.HemisphereLight(0x25324a, 0x0a0d08, 0.5));
 const moon = new THREE.DirectionalLight(0x8aa0c8, 0.22);
 moon.position.set(-40, 70, -30);
 scene.add(moon);
+
+/* ---------- v25 atmosphere: cinematic sky dome, stars, moon disc, drizzle, dust, light shaft ---------- */
+const skyDome = new THREE.Mesh(
+  new THREE.SphereGeometry(260, 24, 16),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec3 vP;
+      void main(){
+        float h = normalize(vP).y;
+        vec3 c = mix(vec3(0.05, 0.065, 0.09), vec3(0.005, 0.008, 0.02), smoothstep(-0.06, 0.42, h));
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+  }));
+skyDome.renderOrder = -3;
+scene.add(skyDome);
+
+const starGeo = new THREE.BufferGeometry();
+{
+  const n = 750, arr = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, e = 0.04 + Math.random() * Math.PI * 0.46, r = 245;
+    arr[i * 3] = Math.cos(a) * Math.cos(e) * r;
+    arr[i * 3 + 1] = Math.sin(e) * r;
+    arr[i * 3 + 2] = Math.sin(a) * Math.cos(e) * r;
+  }
+  starGeo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+}
+const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({
+  color: 0xcfd8e8, size: 1.4, sizeAttenuation: false, transparent: true, opacity: 0.7, fog: false }));
+stars.renderOrder = -2;
+scene.add(stars);
+
+const moonDisc = new THREE.Mesh(new THREE.CircleGeometry(8, 32),
+  new THREE.MeshBasicMaterial({ color: 0xdde6f2, fog: false, transparent: true, opacity: 0.95 }));
+moonDisc.renderOrder = -1;
+scene.add(moonDisc);
+
+const RAIN_N = Controls.touch ? 520 : 950;
+const rainGeo = new THREE.BufferGeometry();
+{
+  const arr = new Float32Array(RAIN_N * 3);
+  for (let i = 0; i < RAIN_N; i++) {
+    arr[i * 3] = (Math.random() - 0.5) * 70;
+    arr[i * 3 + 1] = Math.random() * 26;
+    arr[i * 3 + 2] = (Math.random() - 0.5) * 70;
+  }
+  rainGeo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+}
+const rain = new THREE.Points(rainGeo, new THREE.PointsMaterial({
+  color: 0x93a7bd, size: 0.07, transparent: true, opacity: 0.38 }));
+scene.add(rain);
+
+const DUST_N = 240;
+const dustGeo = new THREE.BufferGeometry();
+const dustSeed = new Float32Array(DUST_N);
+{
+  const arr = new Float32Array(DUST_N * 3);
+  for (let i = 0; i < DUST_N; i++) {
+    arr[i * 3] = (Math.random() - 0.5) * 44;
+    arr[i * 3 + 1] = 0.3 + Math.random() * 4.5;
+    arr[i * 3 + 2] = (Math.random() - 0.5) * 44;
+    dustSeed[i] = Math.random() * Math.PI * 2;
+  }
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+}
+const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({
+  color: 0xa8b08a, size: 0.05, transparent: true, opacity: 0.45,
+  blending: THREE.AdditiveBlending, depthWrite: false }));
+scene.add(dust);
+
+const beamMesh = new THREE.Mesh(
+  new THREE.ConeGeometry(3.6, 16, 24, 1, true),
+  new THREE.MeshBasicMaterial({ color: 0xffe0a8, transparent: true, opacity: 0,
+    side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+beamMesh.position.set(0, 0, -8);
+beamMesh.rotation.x = Math.PI / 2;
+camera.add(beamMesh);
+
+function updateAtmosphere(dt, t) {
+  skyDome.position.set(camera.position.x, 0, camera.position.z);
+  stars.position.set(camera.position.x, 0, camera.position.z);
+  moonDisc.position.set(camera.position.x - 100, 128, camera.position.z - 190);
+  moonDisc.lookAt(camera.position);
+  gradePass.uniforms.uTime.value = t / 1000;
+  const rp = rainGeo.attributes.position.array;
+  for (let i = 0; i < RAIN_N; i++) {
+    rp[i * 3 + 1] -= (15 + (i % 7)) * dt;
+    if (rp[i * 3 + 1] < 0) {
+      rp[i * 3 + 1] = 26;
+      rp[i * 3] = (Math.random() - 0.5) * 70;
+      rp[i * 3 + 2] = (Math.random() - 0.5) * 70;
+    }
+  }
+  rainGeo.attributes.position.needsUpdate = true;
+  rain.position.set(S.pos.x, 0, S.pos.z);
+  rain.visible = S.mode === 'play' || S.mode === 'pause';
+  const dp = dustGeo.attributes.position.array;
+  for (let i = 0; i < DUST_N; i++) {
+    dp[i * 3] += Math.sin(t * 0.4 + dustSeed[i]) * 0.12 * dt;
+    dp[i * 3 + 1] += Math.cos(t * 0.55 + dustSeed[i] * 1.7) * 0.08 * dt;
+    if (dp[i * 3 + 1] < 0.2) dp[i * 3 + 1] = 4.6;
+    if (dp[i * 3 + 1] > 4.8) dp[i * 3 + 1] = 0.3;
+  }
+  dustGeo.attributes.position.needsUpdate = true;
+  dust.position.set(S.pos.x, 0, S.pos.z);
+  dust.visible = S.mode === 'play' || S.mode === 'pause';
+  const torchOn = S.torch && S.battery > 0 && (S.mode === 'play' || S.mode === 'pause');
+  beamMesh.material.opacity = torchOn ? 0.032 + Math.random() * 0.02 : 0;
+}
 
 const torch = new THREE.SpotLight(0xffe6b0, 60, 45, 0.42, 0.45, 1.6);
 if (!Controls.touch) {
@@ -120,21 +259,30 @@ scene.add(camera);
 
 /* ---------- procedural textures (canvas-generated surfaces) ---------- */
 function groundTexture() {
+  const S2 = 512;
   const c = document.createElement('canvas');
-  c.width = c.height = 256;
+  c.width = c.height = S2;
   const x = c.getContext('2d');
   x.fillStyle = '#141d15';
-  x.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 5200; i++) {
+  x.fillRect(0, 0, S2, S2);
+  for (let i = 0; i < 18000; i++) {
     const g = 22 + Math.random() * 38;
     x.fillStyle = `rgba(${(g * 0.65) | 0},${(g + 12) | 0},${(g * 0.55) | 0},${0.25 + Math.random() * 0.4})`;
-    x.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 3, 1 + Math.random() * 3);
+    x.fillRect(Math.random() * S2, Math.random() * S2, 1 + Math.random() * 3, 1 + Math.random() * 3);
   }
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < 90; i++) {
+    const g = 30 + Math.random() * 26;
+    x.fillStyle = `rgba(${(g * 0.7) | 0},${g | 0},${(g * 0.5) | 0},${0.1 + Math.random() * 0.18})`;
+    x.beginPath();
+    x.ellipse(Math.random() * S2, Math.random() * S2, 8 + Math.random() * 34, 6 + Math.random() * 22,
+      Math.random() * 3, 0, 7);
+    x.fill();
+  }
+  for (let i = 0; i < 240; i++) {
     const g = 55 + Math.random() * 45;
     x.fillStyle = `rgba(${g},${g},${g - 12},${0.15 + Math.random() * 0.3})`;
     x.beginPath();
-    x.arc(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 4, 0, 7);
+    x.arc(Math.random() * S2, Math.random() * S2, 1 + Math.random() * 4, 0, 7);
     x.fill();
   }
   const t = new THREE.CanvasTexture(c);
@@ -3492,6 +3640,7 @@ function loop(t) {
   }
   updateScare(dt);
   MP.update(dt);
+  updateAtmosphere(dt, t);
 
   /* universal controls: gamepad + touch */
   Controls.poll();
