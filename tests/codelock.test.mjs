@@ -11,6 +11,7 @@ function grab(re) {
 const fnMaybe = grab(/function maybeAutoCheck[\s\S]*?\n\}/);
 const fnCheck = grab(/function checkCode\(\) \{[\s\S]*?\n\}/);
 const fnOpen = grab(/function openCodeGate\(\) \{[\s\S]*?\n\}/);
+const fnNorm = grab(/function normDigits[\s\S]*?\n\}/);
 const wiring = grab(/function maybeAutoCheck[\s\S]*?addEventListener\('input'[^\n]*\n/);
 
 function el() {
@@ -44,7 +45,7 @@ function freshEnv() {
     const startGame = () => { calls.startGame++; };
     const startPrologue = () => {};
     const updateCodeTablet = () => {};
-    ${fnMaybe}\n${fnCheck}\n${fnOpen}\n${wiring}
+    ${fnNorm}\n${fnMaybe}\n${fnCheck}\n${fnOpen}\n${wiring}
     __api = { maybeAutoCheck, checkCode, openCodeGate, els, getS: () => S };
   `;
   E.SETTINGS = { fixedCode: '0256' };
@@ -143,6 +144,18 @@ t('T8: زر التحقق اليدوي ما زال يعمل', () => {
   E.els['cl-code'].value = '0256';
   E.els['cl-btn'].onclick();
   assert(E.calls.startGame === 1, 'manual button works');
+});
+
+t('T9: الأرقام العربية الهندية ٠٢٥٦ تُقبل مثل 0256', () => {
+  const E = freshEnv();
+  E.api.openCodeGate();
+  E.els['cl-code'].value = '٠٢٥٦';
+  E.els['cl-btn'].onclick();
+  assert(E.calls.startGame === 1, 'arabic-indic digits accepted');
+  E.els['cl-code'].value = '۰۲۵۶';
+  E.S.mode = 'codelock';
+  E.api.checkCode();
+  assert(E.calls.startGame === 2, 'persian digits accepted');
 });
 
 console.log(`\nالنتيجة: ${pass} ناجح / ${fail} فاشل من ${pass + fail}`);
