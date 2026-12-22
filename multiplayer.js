@@ -107,7 +107,7 @@ const MP = (() => {
     state.joining = true;
     toast('🌐 جاري الاتصال بالغرفة ' + code + '…');
     try {
-      const mod = await import('https://esm.run/trystero@0.20.2/nostr');
+      const mod = await import('https://esm.run/trystero@0.21.8/nostr');
       const room = mod.joinRoom({ appId: 'youre-dead-coop-v1' }, code);
       state.room = room; state.code = code; state.name = name || 'إيثان';
       state.on = true; state.joining = false;
