@@ -259,10 +259,17 @@ const QUALITY = {
 let Q = 'balanced';
 try { const q = localStorage.getItem('yd_quality'); if (QUALITY[q]) Q = q; } catch (e) {}
 let _autoSaved = false;
+let _dyn = 1; /* adaptive resolution factor (saver only) */
+function currentPr() {
+  const cfg = QUALITY[Q];
+  if (Q !== 'saver') return cfg.pr;
+  return Math.max(0.7, Math.min(1.25, cfg.pr * _dyn));
+}
 function applyQuality() {
   const cfg = QUALITY[Q];
-  renderer.setPixelRatio(cfg.pr);
-  if (composer.setPixelRatio) composer.setPixelRatio(cfg.pr);
+  const pr = currentPr();
+  renderer.setPixelRatio(pr);
+  if (composer.setPixelRatio) composer.setPixelRatio(pr);
   composer.setSize(innerWidth, innerHeight);
   bloom.enabled = cfg.bloom;
   renderer.shadowMap.enabled = cfg.shadows;
@@ -276,10 +283,31 @@ function applyQuality() {
   const row = document.querySelector('#pause .q-btns');
   if (!row) return;
   row.querySelectorAll('button').forEach(b => {
-    b.onclick = () => { Q = b.dataset.q; _autoSaved = Q === 'saver'; applyQuality(); };
+    b.onclick = () => { Q = b.dataset.q; _autoSaved = Q === 'saver'; _dyn = 1; applyQuality(); };
   });
   applyQuality();
 })();
+/* battery watcher: auto saver below 20% while discharging */
+(function batteryWatch() {
+  if (!navigator.getBattery) return;
+  navigator.getBattery().then(b => {
+    const check = () => {
+      if (b.level <= 0.2 && !b.charging && Q !== 'saver') {
+        Q = 'saver';
+        _autoSaved = true;
+        applyQuality();
+        flashMsg('🔋 البطارية ضعيفة — موفر الطاقة تلقائيًا');
+      }
+    };
+    check();
+    b.addEventListener('levelchange', check);
+    b.addEventListener('chargingchange', check);
+  }).catch(() => {});
+})();
+/* leaving the app mid-game = auto pause (no heat, no battery, no cheap deaths) */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && S.mode === 'play') pauseGame();
+});
 
 const torch = new THREE.SpotLight(0xffe6b0, 60, 45, 0.42, 0.45, 1.6);
 if (!Controls.touch) {
@@ -3658,6 +3686,7 @@ function playFinaleWords() {
 let lastT = 0, lastFrame = 0, _fpsT = 0, _fpsN = 0;
 function loop(t) {
   requestAnimationFrame(loop);
+  if (document.hidden) return;
   const qcfg = QUALITY[Q];
   if (qcfg.frameMs && t - lastFrame < qcfg.frameMs - 3) return;
   const dt = Math.min(0.05, (t - lastT) / 1000 || 0);
@@ -3714,16 +3743,23 @@ function loop(t) {
   if (S.mode === 'death') torch.intensity = Math.max(0, torch.intensity - dt * 400);
   composer.render();
 
-  /* anti-overheat: auto-drop to battery saver if fps stays low while playing */
+  /* anti-overheat: adaptive resolution in saver + auto-drop to saver if fps stays low */
   _fpsT += dt; _fpsN++;
-  if (_fpsT >= 6) {
+  if (_fpsT >= 3) {
     const fps = _fpsN / _fpsT;
     _fpsT = 0; _fpsN = 0;
-    if (S.mode === 'play' && fps < 24 && Q !== 'saver' && !_autoSaved) {
-      Q = 'saver';
-      _autoSaved = true;
-      applyQuality();
-      flashMsg('🔋 فعّل موفر الطاقة تلقائيًا — حرارة وأداء أفضل');
+    if (S.mode === 'play') {
+      if (Q === 'saver') {
+        const prBefore = currentPr();
+        if (fps > 33 && _dyn < 1.2) _dyn = Math.min(1.2, _dyn + 0.08);
+        else if (fps < 27 && _dyn > 0.55) _dyn = Math.max(0.55, _dyn - 0.08);
+        if (currentPr() !== prBefore) applyQuality();
+      } else if (fps < 24 && Q !== 'saver' && !_autoSaved) {
+        Q = 'saver';
+        _autoSaved = true;
+        applyQuality();
+        flashMsg('🔋 فعّل موفر الطاقة تلقائيًا — حرارة وأداء أفضل');
+      }
     }
   }
 }
