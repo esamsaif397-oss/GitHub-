@@ -749,6 +749,41 @@ const ethanLimbs = {};
   const radioClip = cast(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.02, 0.02), metal));
   radioClip.position.set(-0.18, 1.51, -0.25);
 
+  /* v25 model pass: survivor wear details */
+  const chestPocketL = cast(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.13, 0.025), jacketDark));
+  chestPocketL.position.set(-0.15, 1.6, -0.275);
+  const chestPocketR = chestPocketL.clone(); chestPocketR.position.x = 0.15; parts.push(chestPocketR);
+  const chestFlapL = cast(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.035, 0.045), jacket));
+  chestFlapL.position.set(-0.15, 1.675, -0.275);
+  const chestFlapR = chestFlapL.clone(); chestFlapR.position.x = 0.15; parts.push(chestFlapR);
+  const ammoLoopMat = new THREE.MeshStandardMaterial({ color: 0x4a3116, roughness: 0.9 });
+  for (let i = -2; i <= 2; i++) {
+    const loop = cast(new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.075, 6), ammoLoopMat));
+    loop.position.set(i * 0.055, 1.0, -0.268); loop.rotation.x = Math.PI / 2;
+  }
+  const beltTorch = cast(new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.16, 8),
+    new THREE.MeshStandardMaterial({ color: 0x23262b, roughness: 0.5, metalness: 0.3 })));
+  beltTorch.position.set(0.27, 0.97, -0.1); beltTorch.rotation.z = Math.PI / 2 - 0.18;
+  const beltTorchHead = cast(new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.027, 0.035, 8), metal));
+  beltTorchHead.position.set(0.348, 0.95, -0.096); beltTorchHead.rotation.z = Math.PI / 2 - 0.18;
+  for (const sx of [-1, 1]) {
+    const packSide = cast(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.058, 0.2, 8), jacketDark));
+    packSide.position.set(sx * 0.23, 1.36, 0.32); packSide.rotation.z = sx * 0.14;
+  }
+  const bedroll = cast(new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.32, 4, 8),
+    new THREE.MeshStandardMaterial({ color: 0x5a4a30, roughness: 1 })));
+  bedroll.position.set(0, 1.76, 0.3); bedroll.rotation.z = Math.PI / 2;
+  const bedrollStrapA = cast(new THREE.Mesh(new THREE.TorusGeometry(0.064, 0.012, 5, 10), strapLeather));
+  bedrollStrapA.position.set(-0.1, 1.76, 0.3); bedrollStrapA.rotation.y = Math.PI / 2;
+  const bedrollStrapB = bedrollStrapA.clone(); bedrollStrapB.position.x = 0.1; parts.push(bedrollStrapB);
+  const grime = cast(new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.17, 0.015),
+    new THREE.MeshStandardMaterial({ color: 0x352e22, roughness: 1, transparent: true, opacity: 0.5 })));
+  grime.position.set(-0.19, 1.3, -0.285); grime.rotation.z = 0.35;
+  for (const sx of [-1, 1]) {
+    const hemTear = cast(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.11, 0.015), jacketDark));
+    hemTear.position.set(sx * 0.13, 1.06, -0.27); hemTear.rotation.z = sx * 0.3;
+  }
+
   if (!Controls.touch) for (const p of parts) p.castShadow = true;
 
   ethan.add(...parts);
@@ -956,6 +991,54 @@ const ethanLimbs = {};
   limbArmL.add(claw2L, claw3L);
   claw2R.position.set(-0.06, -1.58, 0); claw3R.position.set(0.06, -1.55, 0);
   limbArmR.add(claw2R, claw3R);
+  /* v25 model pass: anatomy detail */
+  for (const sx of [-1, 1]) {
+    const fang = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.14, 5), toothMat);
+    fang.position.set(sx * 0.075, 2.71, 0.265); fang.rotation.x = 0.2;
+    g.add(fang);
+    for (let i = 0; i < 3; i++) {
+      const st = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.05, 4), toothMat);
+      st.position.set(sx * 0.16, 2.78 - i * 0.045, 0.19);
+      st.rotation.z = sx > 0 ? -0.9 : 0.9;
+      g.add(st);
+    }
+    const heel = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.14, 5), clawMat);
+    heel.position.set(sx * 0.18, 0.08, -0.24); heel.rotation.x = -2.4;
+    g.add(heel);
+    const spur = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.12, 5), clawMat);
+    spur.position.set(sx * 0.18, 0.62, -0.16); spur.rotation.x = -2.2;
+    g.add(spur);
+  }
+  for (let i = 0; i < 4; i++) {
+    const sp = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.1 + 0.03 * i, 5), clawMat);
+    sp.position.set(0, 2.2 - i * 0.24, -0.3 - i * 0.012);
+    sp.rotation.x = -0.75;
+    g.add(sp);
+  }
+  for (const [grp, sx] of [[limbArmL, -1], [limbArmR, 1]]) {
+    const es = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.16, 5), clawMat);
+    es.position.set(sx * 0.06, -1.05, -0.06);
+    es.rotation.x = -2.3; es.rotation.z = sx > 0 ? -0.3 : 0.3;
+    grp.add(es);
+  }
+  for (const py of [2.8, 2.92]) {
+    const vert = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.022, 5, 10), clawMat);
+    vert.position.set(0, py, 0.1); vert.rotation.x = Math.PI / 2 - 0.35;
+    g.add(vert);
+  }
+  const crackMat = new THREE.MeshBasicMaterial({ color: 0x9c1410 });
+  for (const [cx, cy, rot] of [[-0.1, 2.3, 0.5], [0.12, 2.05, -0.7], [-0.02, 1.75, 0.2]]) {
+    const crack = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.22, 0.01), crackMat);
+    crack.position.set(cx, cy, 0.345); crack.rotation.z = rot;
+    g.add(crack);
+  }
+  const veinMat = new THREE.MeshStandardMaterial({ color: 0x4a1512, roughness: 0.7 });
+  for (const sx of [-1, 1]) {
+    const vein = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.2, 2, 5), veinMat);
+    vein.position.set(sx * 0.12, 2.94, 0.16);
+    vein.rotation.z = sx * 0.7; vein.rotation.x = 0.4;
+    g.add(vein);
+  }
   g.position.copy(MONSTER.pos);
   MONSTER.obj = g;
   MONSTER.limbs = { armL: limbArmL, armR: limbArmR, legL: limbLegL, legR: limbLegR, head, eyes: [eL, eR] };
