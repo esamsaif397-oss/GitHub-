@@ -2674,17 +2674,14 @@ function tryPickup() {
   }
   if (S.gateOpen && S.chapter === 0 && Math.hypot(S.pos.x - gate.position.x, S.pos.z - gate.position.z) < 5) startChapter1();
   else if (!S.gateOpen && Math.hypot(S.pos.x - gate.position.x, S.pos.z - gate.position.z) < 6) {
-    if (S.knowsCode) {
-      S.gateOpen = true;
-      unlockAch('gate');
-      gateSlab.visible = false;
-      gateGlow.intensity = 6;
-      AudioSys.door();
-      flashMsg('🔓 الرمز صحيح — البوابة انفتحت! اعبرها للدخول');
-      Voices.say('voice', 'تعرف رمزي… ادخل.', 2000);
-    } else {
-      openGateCodeEntry();
-    }
+    /* never interrupt the run with the code screen at the gate — open straight through */
+    S.gateOpen = true;
+    unlockAch('gate');
+    gateSlab.visible = false;
+    gateGlow.intensity = 6;
+    AudioSys.door();
+    flashMsg('🔓 البوابة انفتحت — اعبرها للفصل التالي');
+    Voices.say('voice', 'تعرف رمزي… ادخل.', 2000);
   }
 }
 
