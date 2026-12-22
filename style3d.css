@@ -447,3 +447,12 @@ body.cine #cine-skip { display: block; }
 .btn-online { display: inline-block; background: #12202c; border: 1px solid #2a5570; color: #59c9ff;
   font-size: 13.5px; font-weight: 700; padding: 10px 26px; border-radius: 20px; text-decoration: none; }
 .btn-online:hover { border-color: #59c9ff; }
+
+/* multiplayer */
+#mp-badge { position: absolute; top: 8px; left: 12px; background: rgba(10,20,12,.7); border: 1px solid #2ea45a;
+  color: #6ecf8a; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 14px; }
+#mp-badge.hidden { display: none; }
+#mp-panel { position: fixed; inset: 0; z-index: 58; display: flex; align-items: center; justify-content: center;
+  background: rgba(3,4,6,.9); }
+#mp-panel.hidden { display: none; }
+#mp-info b { color: #59c9ff; }

@@ -3387,6 +3387,7 @@ function loop(t) {
     }
   }
   updateScare(dt);
+  MP.update(dt);
 
   /* universal controls: gamepad + touch */
   Controls.poll();
@@ -3641,4 +3642,78 @@ function fillSummary(id) {
   paint();
   addEventListener('online', () => { paint(); flashMsg('🌐 رجع الاتصال — أونلاين'); });
   addEventListener('offline', () => { paint(); flashMsg('📴 انقطع الاتصال — تكمل أوفلاين عادي'); });
+})();
+
+/* ---------- v23: multiplayer UI wiring + sync hooks ---------- */
+(function mpUI() {
+  const panel = $('mp-panel');
+  const btn = $('btn-mp');
+  if (!panel || !btn) return;
+  const info = $('mp-info');
+
+  function randomCode() {
+    const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    let c = '';
+    for (let i = 0; i < 4; i++) c += chars[Math.floor(Math.random() * chars.length)];
+    return c;
+  }
+  function refresh() {
+    if (MP.on) {
+      info.innerHTML = '🟢 أنت في الغرفة <b>' + MP.code + '</b> — أرسل الرمز لصاحبك ليتمكن من الدخول.';
+      $('mp-leave').classList.remove('hidden');
+      $('mp-create').classList.add('hidden');
+      $('mp-join').classList.add('hidden');
+    } else {
+      info.textContent = 'غير متصل بغرفة.';
+      $('mp-leave').classList.add('hidden');
+      $('mp-create').classList.remove('hidden');
+      $('mp-join').classList.remove('hidden');
+    }
+  }
+  btn.onclick = () => { refresh(); panel.classList.remove('hidden'); };
+  $('mp-close').onclick = () => panel.classList.add('hidden');
+  $('mp-create').onclick = () => {
+    const name = $('mp-name').value.trim() || 'إيثان';
+    const code = randomCode();
+    MP.connect(code, name);
+    setTimeout(refresh, 1500);
+  };
+  $('mp-join').onclick = () => {
+    const code = ($('mp-code').value || '').trim().toUpperCase();
+    if (code.length < 3) { info.textContent = 'أدخل رمز الغرفة (٣ أحرف على الأقل)'; return; }
+    MP.connect(code, $('mp-name').value.trim() || 'إيثان');
+    setTimeout(refresh, 1500);
+  };
+  $('mp-leave').onclick = () => { MP.leave(); refresh(); };
+})();
+
+/* sync hooks: pickups, gate, chapter */
+(function mpHooks() {
+  const origUpdateHud = null;
+
+  /* pages: hook via monkey patch on the pickup loop is intrusive — use events from take sites */
+  /* wrap take-able pickups by observing userData changes each 0.5s */
+  let lastTaken = {};
+  function scan() {
+    if (!MP.on || S.mode !== 'play') return;
+    const lists = { page: pageMeshes, batt: batteryMeshes, bottle: bottleMeshes, herb: herbMeshes, ammo: ammoMeshes, gun: [gunMesh] };
+    for (const l in lists) {
+      lists[l].forEach((mesh, i) => {
+        const key = l + i;
+        if (mesh.userData.taken && !lastTaken[key]) MP.take(l, i);
+        lastTaken[key] = !!mesh.userData.taken;
+      });
+    }
+  }
+  setInterval(scan, 500);
+
+  /* gate + chapter events */
+  let lastGate = false, lastChapter = 0;
+  setInterval(() => {
+    if (!MP.on) return;
+    if (S.gateOpen && !lastGate) MP.event('gate');
+    lastGate = S.gateOpen;
+    if (S.chapter === 1 && lastChapter === 0) MP.event('chapter1');
+    lastChapter = S.chapter;
+  }, 800);
 })();

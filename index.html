@@ -102,6 +102,27 @@
   </div>
 </div>
 
+<div id="mp-panel" class="hidden">
+  <div class="cl-box">
+    <div class="cl-title">👥 اللعب الجماعي أونلاين</div>
+    <div class="set-note">تعاون مع صاحبك في الغابة: الصفحات والبوابة والمسدس مشتركة، وكل واحد يشوف صاحبه بالغابة.<br>الوحش يظهر في نسختك كل واحد — تعاونوا ولا تنخدعون.</div>
+    <div class="set-row">
+      <span>اسمك في اللعبة</span>
+      <input id="mp-name" type="text" maxlength="14" placeholder="إيثان" style="width:120px">
+    </div>
+    <div class="cl-row">
+      <button id="mp-create" type="button">🌐 أنشئ غرفة</button>
+      <input id="mp-code" type="text" maxlength="5" placeholder="الرمز" style="width:90px;text-align:center">
+      <button id="mp-join" type="button">ادخل غرفة</button>
+    </div>
+    <div id="mp-info" class="set-note"></div>
+    <div class="cl-row">
+      <button id="mp-leave" type="button" class="hidden">خرج من الغرفة</button>
+      <button id="mp-close" type="button">رجوع</button>
+    </div>
+  </div>
+</div>
+
 <canvas id="c"></canvas>
 
 <div id="ad-gate">
@@ -164,6 +185,7 @@
 </div>
 
 <div id="hud" class="hidden">
+  <div id="mp-badge" class="hidden">👥</div>
   <div id="grain"></div>
   <div id="crosshair"></div>
   <div id="objective"></div>
@@ -236,6 +258,7 @@
   <button id="btn-controls">🎬 شاهد طريقة التحكم</button>
   <button id="btn-ach">🏆 الإنجازات والإحصاءات</button>
   <a id="btn-online" class="btn-online" href="https://github.esamsaif397-6f8.workers.dev/" target="_blank" rel="noopener">🌐 افتح النسخة الأونلاين</a>
+  <button id="btn-mp">👥 العب مع صديق (أونلاين)</button>
   <button id="btn-settings"><svg class="ic"><use href="#ic-gear"/></svg> إعدادات المدير</button>
   <div class="controls-help">
     <span>WASD — المشي</span>
@@ -288,6 +311,7 @@
 <script src="voices.js"></script>
 <script src="cinematic.js"></script>
 <script src="controls.js"></script>
+<script src="multiplayer.js"></script>
 <script type="module" src="main3d.js"></script>
 </body>
 </html>
