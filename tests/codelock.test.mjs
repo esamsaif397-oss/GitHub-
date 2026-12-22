@@ -12,6 +12,7 @@ const fnMaybe = grab(/function maybeAutoCheck[\s\S]*?\n\}/);
 const fnCheck = grab(/function checkCode\(\) \{[\s\S]*?\n\}/);
 const fnOpen = grab(/function openCodeGate\(\) \{[\s\S]*?\n\}/);
 const fnNorm = grab(/function normDigits[\s\S]*?\n\}/);
+const fnDefaultCode = grab(/const DEFAULT_CODE = [^\n]*/);
 const wiring = grab(/function maybeAutoCheck[\s\S]*?addEventListener\('input'[^\n]*\n/);
 
 function el() {
@@ -45,7 +46,7 @@ function freshEnv() {
     const startGame = () => { calls.startGame++; };
     const startPrologue = () => {};
     const updateCodeTablet = () => {};
-    ${fnNorm}\n${fnMaybe}\n${fnCheck}\n${fnOpen}\n${wiring}
+    ${fnDefaultCode}\n${fnNorm}\n${fnMaybe}\n${fnCheck}\n${fnOpen}\n${wiring}
     __api = { maybeAutoCheck, checkCode, openCodeGate, els, getS: () => S };
   `;
   E.SETTINGS = { fixedCode: '0256' };

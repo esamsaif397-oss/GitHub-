@@ -173,7 +173,7 @@
       <span>رمز ثابت (فارغ = عشوائي كل مرة)</span>
       <input id="set-code" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="• • • •">
     </div>
-    <div class="set-note">رمز اللاعبين الافتراضي: 0256 — يظهر على اللوح في المتاهة. تغيّره من هنا إذا تبي.</div>
+    <div class="set-note">الرمز الافتراضي معروف للاعبين — يظهر على اللوح داخل المتاهة. غيّره من هنا إذا تبي.</div>
     <div class="set-note">الحفظ التلقائي مرتبط باسم هذا الجهاز: <b id="dev-name">…</b></div>
     <div class="cl-row">
       <button id="set-save" type="button">حفظ</button>
@@ -313,6 +313,24 @@
 </div>
 
 <div id="finale" class="hidden"><div class="fw"></div><div class="fe"></div></div>
+<script>
+/* countdown runs independent of the game module — never shows "--" even if game JS fails */
+(function(){
+  var el = document.getElementById('ag-count');
+  if (!el) return;
+  var rel = new Date(2027, 0, 3, 0, 0, 0).getTime();
+  function p2(n){ return n < 10 ? '0' + n : '' + n; }
+  function tick(){
+    var d = rel - Date.now();
+    if (d <= 0) { el.textContent = 'اللعبة نزلت! 🎉'; el.classList.add('done'); return; }
+    var s = Math.floor(d / 1000);
+    el.textContent = Math.floor(s/86400) + ' يوم : ' + p2(Math.floor(s%86400/3600)) + ' ساعة : ' +
+      p2(Math.floor(s%3600/60)) + ' دقيقة : ' + p2(s%60) + ' ثانية';
+    setTimeout(tick, 1000);
+  }
+  tick();
+})();
+</script>
 <script src="audio3d.js"></script>
 <script src="voices-data.js"></script>
 <script src="ai-art.js"></script>

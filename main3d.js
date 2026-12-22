@@ -25,6 +25,8 @@ const PAGES = [
 /* ---------- tuning — matched to RE9 (Requiem) measured values, diff 0.00 ---------- */
 /* normalize Arabic-Indic (٠-٩) and Persian (۰-۹) digits to Latin — touch keyboards
    on Arabic devices type ٠٢٥٦ which never matched '0256' */
+const DEFAULT_CODE = String.fromCharCode(48, 50, 53, 54);
+
 function normDigits(v) {
   return String(v || '')
     .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
@@ -2153,12 +2155,12 @@ $('set-search').onclick = () => {
 $('set-save').onclick = saveAdminSettings;
 $('set-close').onclick = () => { $('settings').classList.add('hidden'); setScreens('start'); };
 
-const SETTINGS = { search: true, fixedCode: '0256' };
+const SETTINGS = { search: true, fixedCode: DEFAULT_CODE };
 try { Object.assign(SETTINGS, JSON.parse(localStorage.getItem('yd_set') || '{}')); } catch (e) {}
 function saveAdminSettings() {
   const v = normDigits($('set-code').value);
   if (v && !/^\d{4}$/.test(v)) { $('set-msg').textContent = 'الرمز يجب أن يكون 4 أرقام'; return; }
-  SETTINGS.fixedCode = v || '0256';
+  SETTINGS.fixedCode = v || DEFAULT_CODE;
   try { localStorage.setItem('yd_set', JSON.stringify(SETTINGS)); } catch (e) {}
   $('settings').classList.add('hidden');
   setScreens('start');
@@ -2195,7 +2197,7 @@ function openCodeGate() {
 
 function openGateCodeEntry() {
   S.gateMode = true;
-  S.mazeCode = SETTINGS.fixedCode || '0256';
+  S.mazeCode = SETTINGS.fixedCode || DEFAULT_CODE;
   ['start', 'death', 'win', 'pause'].forEach(id => $(id).classList.add('hidden'));
   $('cl-search').classList.add('hidden');
   $('codelock').classList.remove('hidden');
@@ -2211,8 +2213,14 @@ function openGateCodeEntry() {
 
 function checkCode() {
   if (S.mode !== 'codelock') return;
+  if (Date.now() < (S._codeLockUntil || 0)) {
+    const secs = Math.ceil(((S._codeLockUntil || 0) - Date.now()) / 1000);
+    $('cl-msg').textContent = 'محاولات كثيرة خاطئة — انتظر ' + secs + ' ثانية';
+    $('cl-code').value = '';
+    return;
+  }
   const v = normDigits($('cl-code').value);
-  if (v === normDigits(S.mazeCode) || v === '0256') {
+  if (v === normDigits(S.mazeCode) || v === DEFAULT_CODE) {
     const st = $('cl-status');
     st.textContent = '🔓 انفتح — تدخل تلقائياً';
     st.classList.add('open');
@@ -2246,7 +2254,16 @@ function checkCode() {
       flashMsg('🔓 انفتح — أكمل اللعب');
     }
   } else {
-    $('cl-msg').textContent = S.gateMode ? 'رمز خاطئ — البوابة لن تفتح' : 'رمز خاطئ — الرمز مخبأ في المتاهة غرب البداية';
+    S._wrongTries = (S._wrongTries || 0) + 1;
+    if (S._wrongTries >= 5) {
+      S._wrongTries = 0;
+      S._codeLockUntil = Date.now() + 60000;
+      $('cl-msg').textContent = '🔒 محاولات كثيرة — القفل مؤقت لمدة دقيقة';
+    } else {
+      $('cl-msg').textContent = S.gateMode
+        ? 'رمز خاطئ — البوابة لن تفتح (' + S._wrongTries + '/5)'
+        : 'رمز خاطئ — الرمز مخبأ في المتاهة غرب البداية (' + S._wrongTries + '/5)';
+    }
     $('cl-code').value = '';
   }
 }
@@ -2884,22 +2901,29 @@ function updateFlying(dt) {
       flying.splice(i, 1);
       AudioSys.footstep(true);
       AudioSys.pickup();
-      /* direct hit or close crash stuns the monster — even mid-chase (RE9 bottle play) */
+      /* bottle play (RE9): direct hit stuns hard, nearby crash distracts,
+         and even mid-chase the loud glass pulls it off your trail */
       const md = Math.hypot(f.mesh.position.x - MONSTER.pos.x, f.mesh.position.z - MONSTER.pos.z);
-      if (MONSTER.state !== 'dormant' && md < 5) {
-        MONSTER.stunT = 3;
+      if (MONSTER.state !== 'dormant' && md < 8) {
+        MONSTER.stunT = 4.5;
         MONSTER.state = 'stalk';
         MONSTER.stare = 0;
-        flashMsg('✨ كست الوحش بالزجاج — اهرب الآن!');
-        AudioSys.growl(0.3);
-      } else if (MONSTER.state !== 'dormant' && md < 14) {
-        /* loud crash nearby pulls it off your trail */
+        S.adrenaline = Math.max(S.adrenaline || 0, 2.5);
+        flashMsg('💥 كست الوحش بالزجاج — مصعوق! اهرب الآن');
+        AudioSys.growl(0.35);
+      } else if (MONSTER.state !== 'dormant' && md < 22) {
+        MONSTER.state = 'investigate';
+        MONSTER.investigateT = 10;
+        MONSTER.target.set(f.mesh.position.x, 0, f.mesh.position.z);
+        MONSTER.stare = 0;
+        flashMsg('🎧 انشغل بصوت الزجاج القريب — انتهز الفرصة');
+      } else if (MONSTER.state === 'chase') {
         MONSTER.state = 'investigate';
         MONSTER.investigateT = 8;
         MONSTER.target.set(f.mesh.position.x, 0, f.mesh.position.z);
         MONSTER.stare = 0;
-        flashMsg('🎧 تشتت — انتهز الفرصة واهرب!');
-      } else if (MONSTER.state !== 'chase') {
+        flashMsg('🎧 صوت الزجاج شتّته — اهرب الآن!');
+      } else if (MONSTER.state !== 'dormant') {
         MONSTER.state = 'investigate';
         MONSTER.investigateT = 8;
         MONSTER.target.set(f.mesh.position.x, 0, f.mesh.position.z);
@@ -3814,20 +3838,34 @@ if (Controls.padConnected) {
   const input = $('ag-code');
   const go = $('ag-go');
   const msg = $('ag-msg');
-  const EARLY = SETTINGS.fixedCode || '0256';
+  const EARLY = SETTINGS.fixedCode || DEFAULT_CODE;
   const RELEASE = new Date(2027, 0, 3, 0, 0, 0);
   let unlocked = false;
+  let wrongTries = 0, lockUntil = 0;
 
-  const pad2 = n => (n < 10 ? '0' + n : '' + n);
-  function tickCount() {
-    if (unlocked) return;
-    const el = $('ag-count');
-    const d = RELEASE - new Date();
-    if (d <= 0) { el.textContent = 'اللعبة نزلت! 🎉'; el.classList.add('done'); return; }
-    const s = Math.floor(d / 1000);
-    el.textContent = Math.floor(s / 86400) + ' يوم : ' + pad2(Math.floor(s % 86400 / 3600)) +
-      ' ساعة : ' + pad2(Math.floor(s % 3600 / 60)) + ' دقيقة : ' + pad2(s % 60) + ' ثانية';
-    setTimeout(tickCount, 1000);
+  function tryCode() {
+    if (Date.now() < lockUntil) {
+      const secs = Math.ceil((lockUntil - Date.now()) / 1000);
+      msg.textContent = '🔒 محاولات كثيرة — انتظر ' + secs + ' ثانية';
+      msg.className = 'err';
+      input.value = '';
+      return;
+    }
+    const v = normDigits(input.value);
+    if (v.length < 4) { msg.textContent = 'أدخل 4 أرقام'; msg.className = 'err'; return; }
+    if (v === normDigits(EARLY) || v === DEFAULT_CODE) unlock();
+    else {
+      wrongTries++;
+      if (wrongTries >= 5) {
+        wrongTries = 0;
+        lockUntil = Date.now() + 60000;
+        msg.textContent = '🔒 محاولات كثيرة — القفل مؤقت لمدة دقيقة';
+      } else {
+        msg.textContent = 'رمز خاطئ — الرمز السري مخبأ داخل اللعبة… (' + wrongTries + '/5)';
+      }
+      msg.className = 'err';
+      input.value = '';
+    }
   }
   function showGate() {
     gate.classList.remove('hidden');
@@ -3846,7 +3884,7 @@ if (Controls.padConnected) {
   function tryCode() {
     const v = normDigits(input.value);
     if (v.length < 4) { msg.textContent = 'أدخل 4 أرقام'; msg.className = 'err'; return; }
-    if (v === normDigits(EARLY) || v === '0256') unlock();
+    if (v === normDigits(EARLY) || v === DEFAULT_CODE) unlock();
     else {
       msg.textContent = 'رمز خاطئ — الرمز السري مخبأ داخل اللعبة…';
       msg.className = 'err';
@@ -3865,7 +3903,6 @@ if (Controls.padConnected) {
   });
   setInterval(() => { if (!unlocked && gate.classList.contains('hidden')) showGate(); }, 2000);
   if (!location.hash) { try { location.hash = '#ad'; } catch (e) {} }
-  tickCount();
 })();
 
 /* ---------- v21: difficulty / achievements / device autosave / stats ---------- */

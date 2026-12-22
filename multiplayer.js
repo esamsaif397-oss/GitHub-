@@ -79,6 +79,15 @@ const MP = (() => {
     state.pending = [];
   }
 
+  /* anti-grief: sanitize peer-supplied names (control chars, emoji spam, overlength) */
+  function safeName(n) {
+    const s = String(n || '')
+      .replace(/[\u0000-\u001f\u007f-\u009f]/g, '')
+      .replace(/[^\u0600-\u06FF\u0750-\u077Fa-zA-Z0-9 _\-]/g, '')
+      .trim().slice(0, 14);
+    return s || 'لاعب';
+  }
+
   function makeGhost(name) {
     const g = ethan.clone(true);
     g.traverse(o => { if (o.material) o.material = o.material; });
@@ -90,7 +99,7 @@ const MP = (() => {
     x.font = 'bold 30px Tahoma';
     x.fillStyle = '#59c9ff';
     x.textAlign = 'center';
-    x.fillText(String(name).slice(0, 14), 128, 40);
+    x.fillText(safeName(name), 128, 40);
     const tex = new THREE.CanvasTexture(c);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
     sp.scale.set(1.4, 0.35, 1);
