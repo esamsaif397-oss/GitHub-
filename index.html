@@ -129,7 +129,12 @@
   <div class="ag-box">
     <div class="ag-title">YOU'RE <span>DEAD</span></div>
     <div class="ag-tag">«هو يسمع خطواتك… <b>حتى وأنت صامت</b>»</div>
-    <div class="ag-hint">🔑 أدخل الرمز السري للدخول</div>
+    <div class="ag-date">🗓️ ينزل رسمياً — <b>3 يناير 2027</b></div>
+    <div class="ag-count-wrap">
+      <div class="ag-count-label">الوقت المتبقي للنزول — 2027/1/3</div>
+      <div class="ag-count" id="ag-count">-- يوم : -- ساعة : -- دقيقة : -- ثانية</div>
+    </div>
+    <div class="ag-hint">🔑 أدخل الرمز السري للدخول المبكر</div>
     <div class="ag-row">
       <input id="ag-code" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••">
       <button id="ag-go" type="button">دخول</button>
@@ -308,6 +313,24 @@
 </div>
 
 <div id="finale" class="hidden"><div class="fw"></div><div class="fe"></div></div>
+<script>
+/* countdown runs independent of the game module — never shows "--" even if game JS fails */
+(function(){
+  var el = document.getElementById('ag-count');
+  if (!el) return;
+  var rel = new Date(2027, 0, 3, 0, 0, 0).getTime();
+  function p2(n){ return n < 10 ? '0' + n : '' + n; }
+  function tick(){
+    var d = rel - Date.now();
+    if (d <= 0) { el.textContent = 'اللعبة نزلت! 🎉'; return; }
+    var s = Math.floor(d / 1000);
+    el.textContent = Math.floor(s/86400) + ' يوم : ' + p2(Math.floor(s%86400/3600)) + ' ساعة : ' +
+      p2(Math.floor(s%3600/60)) + ' دقيقة : ' + p2(s%60) + ' ثانية';
+    setTimeout(tick, 1000);
+  }
+  tick();
+})();
+</script>
 <script src="audio3d.js"></script>
 <script src="voices-data.js"></script>
 <script src="ai-art.js"></script>
