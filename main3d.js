@@ -654,13 +654,22 @@ const gateGlow = new THREE.PointLight(0xffd54a, 0, 18);
 gateGlow.position.set(0, 4, -128);
 scene.add(gateGlow);
 
-/* ---------- waypoint: RE-style objective marker (beacon pillar + HUD arrow) ---------- */
+/* ---------- waypoint: RE-style objective marker (beacon pillar + floating diamond + HUD arrow) ---------- */
 const beacon = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.35, 0.35, 16, 10, 1, true),
+  new THREE.CylinderGeometry(1.2, 1.2, 30, 12, 1, true),
   new THREE.MeshBasicMaterial({ color: 0x39d7ff, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
-beacon.position.y = 8;
+beacon.position.y = 15;
 beacon.visible = false;
 scene.add(beacon);
+
+/* floating diamond — stays visible even when you stand inside the beacon pillar */
+const marker = new THREE.Mesh(
+  new THREE.OctahedronGeometry(1.1),
+  new THREE.MeshBasicMaterial({ color: 0x39d7ff, transparent: true, opacity: 0.95, depthWrite: false }));
+marker.visible = false;
+scene.add(marker);
+const markerLight = new THREE.PointLight(0x39d7ff, 0, 24);
+marker.add(markerLight);
 
 const normAng = a => {
   while (a > Math.PI) a -= 2 * Math.PI;
@@ -705,16 +714,24 @@ function waypointTarget() {
 }
 function updateWaypoint() {
   const wp = waypointTarget();
-  if (!wp || (S.mode !== 'play' && S.mode !== 'map')) { beacon.visible = false; return; }
+  if (!wp || (S.mode !== 'play' && S.mode !== 'map')) { beacon.visible = false; marker.visible = false; return; }
   const isGate = (S.chapter === 0 && S.pages >= 5) ||
     (S.chapter === 1 && exitPortal.userData.open) ||
     (S.chapter === 2 && cityGate.userData.open) ||
     (S.chapter === 3 && kingdomGate.userData.open);
-  beacon.material.color.setHex(isGate ? 0xffd54a : 0x39d7ff);
-  beacon.material.opacity = isGate ? 0.38 : 0.22;
+  const col = isGate ? 0xffd54a : 0x39d7ff;
+  beacon.material.color.setHex(col);
+  beacon.material.opacity = isGate ? 0.45 : 0.22;
   beacon.position.x = wp.x;
   beacon.position.z = wp.z;
   beacon.visible = true;
+  const tNow = performance.now();
+  marker.material.color.setHex(col);
+  markerLight.color.setHex(col);
+  markerLight.intensity = isGate ? 16 : 8;
+  marker.position.set(wp.x, (isGate ? 6.5 : 5) + Math.sin(tNow * 0.002) * 0.6, wp.z);
+  marker.rotation.y = tNow * 0.0012;
+  marker.visible = true;
   if (!hud.wp) return;
   hud.wp.classList.toggle('hidden', S.mode !== 'play');
   if (S.mode !== 'play') return;
@@ -722,7 +739,7 @@ function updateWaypoint() {
   const dist = Math.round(Math.hypot(dx, dz));
   const rel = normAng(Math.atan2(dx, dz) - (S.yaw + Math.PI));
   hud.wpArrow.style.transform = `rotate(${(-rel).toFixed(3)}rad)`;
-  hud.wpDist.textContent = dist + ' م';
+  hud.wpDist.textContent = (isGate && dist < 14) ? 'البوابة هنا!' : dist + ' م';
 }
 
 /* ---------- pages ---------- */
