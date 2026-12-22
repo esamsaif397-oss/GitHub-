@@ -77,6 +77,36 @@
   @keyframes blink { 0%,88%,100%{opacity:1} 92%,95%{opacity:.08} }
   .eyes.far { transform:scale(.55); }
 
+  /* cassette tape (CSS art) */
+  .cassette { position:absolute; z-index:6; left:50%; top:50%; transform:translate(-50%,-50%) scale(.9);
+    width:min(320px,74vw); opacity:0; transition:opacity 1.4s, filter 1.4s; pointer-events:none; }
+  .cassette.on { opacity:1; }
+  .c-body { height:0; padding-bottom:62%; position:relative; border-radius:12px;
+    background:linear-gradient(160deg,#191d22,#101317 60%,#0b0d10);
+    border:2px solid #2c323a; box-shadow:0 14px 40px rgba(0,0,0,.8), inset 0 0 24px rgba(0,0,0,.6); }
+  .c-label { position:absolute; top:7%; left:8%; right:8%; height:38%; border-radius:8px;
+    background:linear-gradient(180deg,#e8e2d2,#cfc7b2); box-shadow:inset 0 -8px 18px rgba(0,0,0,.18); }
+  .c-label .strip { position:absolute; top:0; left:0; right:0; height:30%;
+    background:linear-gradient(90deg,#7a1e14,#a8281a 40%,#7a1e14); border-radius:8px 8px 0 0; }
+  .c-label .txt1 { position:absolute; top:32%; left:0; right:0; text-align:center;
+    color:#3d3830; font-weight:800; font-size:clamp(11px,2.6vw,15px); letter-spacing:1px; }
+  .c-label .txt2 { position:absolute; top:58%; left:0; right:0; text-align:center;
+    color:#8a8272; font-size:clamp(9px,2vw,11px); letter-spacing:2px; direction:ltr; }
+  .c-window { position:absolute; bottom:8%; left:12%; right:12%; height:34%; border-radius:40px;
+    background:#050607; border:2px solid #23282e; display:flex; align-items:center; justify-content:center; gap:18%; }
+  .reel { width:clamp(38px,11vw,52px); height:clamp(38px,11vw,52px); border-radius:50%;
+    background:radial-gradient(circle,#1a1e23 34%,#0a0c0e 35%,#161a1f 60%,#0a0c0e 61%);
+    border:2px solid #2c323a; position:relative; }
+  .reel::before { content:''; position:absolute; inset:30%; border-radius:50%;
+    background:#050607; border:2px solid #3a4148; }
+  .reel .spoke { position:absolute; top:14%; left:48%; width:4%; height:22%;
+    background:#454d56; border-radius:2px; }
+  .reel .spoke:nth-child(2){ transform:rotate(120deg); transform-origin:50% 250%; }
+  .reel .spoke:nth-child(3){ transform:rotate(240deg); transform-origin:50% 250%; }
+  .cassette.spin .reel { animation:spin 2.6s linear infinite; }
+  .reel.r2, .cassette.spin .reel.r2 { animation-direction:reverse; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
   /* captions */
   .txt { position:absolute; inset:0; z-index:10; display:flex; align-items:center; justify-content:center;
     text-align:center; padding:0 9%; opacity:0; transform:translateY(12px);
@@ -104,7 +134,11 @@
   .end { position:absolute; inset:0; z-index:14; display:none; flex-direction:column; align-items:center;
     justify-content:center; gap:20px; text-align:center; padding:20px; background:rgba(0,0,0,.55); }
   .end.on { display:flex; }
-  .end .lbl { color:#8a919b; font-size:14px; letter-spacing:3px; }
+  .end .lbl { color:#8a919b; font-size:15px; letter-spacing:4px; }
+  .end .date { font-size:clamp(24px,6.4vw,44px); font-weight:900; color:#f5b942;
+    text-shadow:0 0 30px rgba(245,185,66,.4); letter-spacing:2px;
+    border:2px solid rgba(245,185,66,.5); border-radius:16px; padding:10px 26px;
+    background:rgba(20,14,2,.6); }
   .end .cnt { font-size:clamp(20px,5vw,36px); font-weight:700; color:#f5b942;
     text-shadow:0 0 24px rgba(245,185,66,.28); direction:ltr; }
   .end .next { color:#e04848; font-size:clamp(18px,4.4vw,26px); font-weight:700; letter-spacing:3px;
@@ -166,6 +200,20 @@
 
   <div class="eyes" id="eyes"><i></i><i></i></div>
 
+  <div class="cassette" id="cassette">
+    <div class="c-body">
+      <div class="c-label">
+        <div class="strip"></div>
+        <div class="txt1">شريط #1 — غابة الشمال</div>
+        <div class="txt2">SIDE A · 47:00</div>
+      </div>
+      <div class="c-window">
+        <div class="reel r1"><i class="spoke"></i><i class="spoke"></i><i class="spoke"></i></div>
+        <div class="reel r2"><i class="spoke"></i><i class="spoke"></i><i class="spoke"></i></div>
+      </div>
+    </div>
+  </div>
+
   <div class="redwash" id="redwash"></div>
   <div class="txt" id="txt"><p></p></div>
   <div class="bigtitle" id="bigtitle"><h1 class="glitch">YOU'RE <span>DEAD</span></h1></div>
@@ -176,6 +224,7 @@
 
   <div class="end" id="end">
     <div class="lbl">النزول الرسمي</div>
+    <div class="date">3 يناير 2027 · 2027/1/3</div>
     <div class="cnt" id="cnt">--</div>
     <div class="next">أنت المقبل.</div>
     <div class="row">
@@ -200,7 +249,8 @@
   'use strict';
   var $=function(id){ return document.getElementById(id); };
   var stage=$('stage'), sky=$('sky'), moon=$('moon'), fog=$('fog'), fog2=$('fog2'),
-      ground=$('ground'), redwash=redwash, eyes=$('eyes'), figure=$('figure'), beast=$('beast'),
+      ground=$('ground'), redwash=$('redwash'), eyes=$('eyes'), figure=$('figure'), beast=$('beast'),
+      cassette=$('cassette'),
       txt=$('txt'), bigtitle=$('bigtitle'), vig=$('vig'), scan=$('scan'),
       flash=$('flash'), end=$('end'), gate=$('gate'), skipBtn=$('skip'), secret=$('secret');
 
@@ -268,6 +318,7 @@
     g.gain.setValueAtTime(.14,t); g.gain.exponentialRampToValueAtTime(.0001,t+.05);
     o.connect(g); g.connect(master); o.start(t); o.stop(t+.06);
   }
+  function hiss(dur){ noiseBurst(dur,6200,.5,.028); }
   function growl(long){
     var t=AC.currentTime, dur=long?2.6:1.9, o=AC.createOscillator(), g=AC.createGain(), ws=AC.createWaveShaper();
     var curve=new Float32Array(256);
@@ -316,6 +367,7 @@
     eyes.style.opacity='0'; figure.style.opacity='0'; beast.style.opacity='0';
     sky.style.opacity='0'; moon.style.opacity='0'; fog.style.opacity='0'; fog2.style.opacity='0';
     ground.style.opacity='0'; redwash.style.opacity='0';
+    cassette.classList.remove('on'); cassette.classList.remove('spin');
     scan.style.opacity='0'; secret.classList.remove('on');
     vig.classList.add('breathe');
     skipBtn.classList.add('on');
@@ -336,8 +388,10 @@
     at(32000,function(){ show('حتى وجدوا شيئًا مدفونًا قرب <em>الشجرة الميتة</em>.'); });
     at(40000,function(){ hideTxt(); if(AC){ tapeClick(); tapeClick(); } });
     at(43000,function(){ show('مسجّل كاسيت قديم… <em>وشريط واحد فقط</em>.','small');
-      scan.style.opacity='.5'; });
-    at(51000,function(){ hideTxt(); if(AC){ tapeClick(); staticBurst(.8); duckDrone(.16); } });
+      scan.style.opacity='.5';
+      cassette.classList.add('on'); });
+    at(51000,function(){ hideTxt(); if(AC){ tapeClick(); staticBurst(.8); duckDrone(.16); }
+      cassette.classList.add('spin'); if(AC) hiss(34); });
 
     /* --- act 3: the recording (52-90s) --- */
     at(56000,function(){ show('«اليوم الرابع… ما زلنا نسمع <b>الخطوات</b> خلفنا»','tape'); });
@@ -346,14 +400,17 @@
     at(74000,function(){ show('«إن سمعتَ صراخًا ينادي <b>باسمك</b>… لا تُجب. أبدًا»','tape');
       stage.classList.add('shake'); setTimeout(function(){ stage.classList.remove('shake'); },520); });
     at(83000,function(){ hideTxt(); if(AC){ staticBurst(1.1); tapeClick(); }
-      scan.style.opacity='0'; });
+      scan.style.opacity='0';
+      cassette.classList.remove('spin'); });
+    at(86000,function(){ cassette.classList.remove('on'); });
     at(87000,function(){ show('انقطع الشريط عند الثانية <b>٤٧</b>…','small'); });
 
     /* --- act 4: something is here (92-118s) --- */
     at(94000,function(){ hideTxt();
       setPos(eyes,40,57,.55); eyes.classList.add('far');
       eyes.style.opacity='1'; redwash.style.opacity='.55';
-      if(AC){ growl(); heartbeat(9,1.0,.5); } });
+      if(AC){ growl(); heartbeat(9,1.0,.5); }
+      show('شيء… <b>هنا</b>.'); });
     at(101000,function(){ show('الشيء الذي سجّل الشريط… <b>لم يكن واحدًا منهم</b>.');
       setPos(eyes,39,56,.8); });
     at(109000,function(){ hideTxt();
@@ -402,6 +459,7 @@
     txt.classList.remove('on'); bigtitle.classList.remove('on');
     eyes.style.opacity='0'; figure.style.opacity='0'; beast.style.opacity='0';
     redwash.style.opacity='0'; scan.style.opacity='0';
+    cassette.classList.remove('on'); cassette.classList.remove('spin');
     end.classList.add('on'); skipBtn.classList.remove('on');
     vig.classList.remove('breathe');
     tick();
