@@ -1977,7 +1977,10 @@ function pauseGame() {
   setScreens('pause');
   if (document.pointerLockElement) document.exitPointerLock();
 }
-function lockPointer() { if (!Controls.touch && document.pointerLockElement !== canvas) canvas.requestPointerLock(); }
+function lockPointer() {
+  if (Controls.touch || document.pointerLockElement === canvas) return;
+  try { if (canvas.requestPointerLock) canvas.requestPointerLock(); } catch (e) {}
+}
 
 /* ---------- forest map (RE-style, M / 🎮 Select / 🗺️ button) ---------- */
 function drawMap() {
