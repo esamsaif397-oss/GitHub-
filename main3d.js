@@ -3626,3 +3626,19 @@ function fillSummary(id) {
   btn.onclick = () => { render(); panel.classList.remove('hidden'); };
   $('ach-close').onclick = () => panel.classList.add('hidden');
 })();
+
+/* ---------- v22: online / offline mode ---------- */
+(function netMode() {
+  const el = $('net-status');
+  if (!el) return;
+  function paint() {
+    const online = navigator.onLine !== false;
+    el.textContent = online
+      ? '🌐 متصل — تلعب أونلاين (أصوات إضافية عند توفرها)'
+      : '📴 أوفلاين — اللعبة تعمل كاملة بدون إنترنت (الأصوات الرئيسية مدمجة)';
+    el.className = 'net-status ' + (online ? 'online' : 'offline');
+  }
+  paint();
+  addEventListener('online', () => { paint(); flashMsg('🌐 رجع الاتصال — أونلاين'); });
+  addEventListener('offline', () => { paint(); flashMsg('📴 انقطع الاتصال — تكمل أوفلاين عادي'); });
+})();

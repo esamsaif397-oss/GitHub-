@@ -439,3 +439,11 @@ body.cine #cine-skip { display: block; }
 .run-summary { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin: 12px 0;
   color: #98a0aa; font-size: 13.5px; }
 .run-summary b { color: #d8dde2; }
+
+/* online / offline status */
+.net-status { text-align: center; font-size: 13px; margin-bottom: 10px; letter-spacing: .5px; }
+.net-status.online { color: #6ecf8a; }
+.net-status.offline { color: #f5b942; }
+.btn-online { display: inline-block; background: #12202c; border: 1px solid #2a5570; color: #59c9ff;
+  font-size: 13.5px; font-weight: 700; padding: 10px 26px; border-radius: 20px; text-decoration: none; }
+.btn-online:hover { border-color: #59c9ff; }
