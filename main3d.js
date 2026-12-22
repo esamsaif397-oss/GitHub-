@@ -1637,6 +1637,7 @@ function flashMsg(text) {
 
 function saveGame() {
   S.saved = snapshot();
+  S.saved.t = Date.now();
   try { localStorage.setItem('yd_ch0_save', JSON.stringify(S.saved)); } catch (e) {}
   AudioSys.pickup();
   hud.hint.textContent = '💾 تم الحفظ';
@@ -1917,6 +1918,7 @@ function checkCode() {
     if (S.gateMode) {
       S.gateMode = false;
       S.gateOpen = true;
+      unlockAch('gate');
       gateSlab.visible = false;
       gateGlow.intensity = 6;
       AudioSys.door();
@@ -2018,6 +2020,8 @@ function startGame(fromSave) {
   cityGate.userData.open = false; cityGate.userData.light.intensity = 0;
   kingdomGate.userData.open = false; kingdomGate.userData.light.intensity = 0;
   S._mem = [false, false, false]; S._lakeSaid = false;
+  S._run = { t: 0, shots: 0, bottles: 0, deaths: 0 };
+  S._asT = 90;
   dressFinalBoss(false);
   BOSS.final = false;
   BOSS.bounds = null;
@@ -2082,8 +2086,15 @@ function startGame(fromSave) {
 
 function restoreLocal() {
   try {
-    const raw = localStorage.getItem('yd_ch0_save');
-    if (raw) { S.saved = JSON.parse(raw); return true; }
+    let best = null, bestT = -1;
+    for (const key of ['yd_ch0_save', 'yd_auto_' + deviceName()]) {
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      const s = JSON.parse(raw);
+      const t = s && s.t ? s.t : 0;
+      if (t >= bestT) { bestT = t; best = s; }
+    }
+    if (best) { S.saved = best; return true; }
   } catch (e) {}
   return false;
 }
@@ -2103,6 +2114,7 @@ function tryPickup() {
     AudioSys.page();
     flashMsg('وجدته! الرمز ' + MAZE.code.split('').join(' ') + ' — أدخله في البوابة');
     S.knowsCode = true;
+    unlockAch('tablet');
     S.prologue = false;
     MONSTER.obj.visible = true;
     MONSTER.state = 'wander';
@@ -2140,6 +2152,7 @@ function tryPickup() {
         gateSlab.visible = false;
         gateGlow.intensity = 6;
         AudioSys.door();
+        unlockAch('pages');
         Voices.say('ethan', 'البوابة انفتحت… اهرب شرقاً!', 800);
         Voices.say('voice', 'افتحتها. تعال… انتظرك.', 4200);
       }
@@ -2185,6 +2198,7 @@ function tryPickup() {
     gunMesh.userData.taken = true;
     gunMesh.visible = false;
     S.hasGun = true;
+    unlockAch('gun');
     S.ammo += 6;
     AudioSys.pickup();
     flashMsg('مسدس + 6 طلقات — أبطئ الوحش، لا تقتله');
@@ -2322,6 +2336,7 @@ function tryPickup() {
   else if (!S.gateOpen && Math.hypot(S.pos.x - gate.position.x, S.pos.z - gate.position.z) < 6) {
     if (S.knowsCode) {
       S.gateOpen = true;
+      unlockAch('gate');
       gateSlab.visible = false;
       gateGlow.intensity = 6;
       AudioSys.door();
@@ -2365,6 +2380,7 @@ function closeNote() {
 /* ---------- Chapter 1 flow ---------- */
 function startChapter1() {
   S.chapter = 1;
+  unlockAch('chapter1');
   S.mode = 'cine';
   $('hud').classList.add('hidden');
   if (document.pointerLockElement) document.exitPointerLock();
@@ -2392,6 +2408,7 @@ function setupVillage() {
   lockPointer();
   updateHud();
   flashMsg('🗺️ خريطة جديدة: القرية الرمادية — الفصل الأول. الهدف بالأعلى.');
+  autoSave();
   Voices.say('ethan', 'قرية كاملة… كلها رماد. ماذا حدث هنا؟', 1200);
 }
 
@@ -2426,6 +2443,13 @@ function winGame() {
     },
   ], () => {
     setScreens('win');
+    STATS.wins++;
+    statsMergeRun();
+    fillSummary('win-summary');
+    unlockAch('win');
+    if (!S._run.deaths) unlockAch('no_die');
+    if (DIFF === 'nightmare') unlockAch('nightmare');
+    $('win-ach').textContent = '🏆 إنجازات هذه الجولة محفوظة — النجاحات: ' + STATS.wins;
     Voices.say('voice', 'هذا ليس النهاية…', 2500);
   });
 }
@@ -2436,6 +2460,10 @@ function die() {
   AudioSys.stopAmbient();
   AudioSys.stinger(1);
   document.exitPointerLock();
+  S._run.deaths = (S._run.deaths || 0) + 1;
+  STATS.deaths++;
+  statsMergeRun();
+  fillSummary('death-summary');
   $('btn-load').classList.toggle('hidden', !S.saved);
   setScreens('death');
   Voices.say('monster', 'لن تغادر هذا العالم أبداً.', 500);
@@ -2449,6 +2477,7 @@ let _muzzleT = 0;
 
 function shoot() {
   if (S.mode !== 'play' || S.hiding) return;
+  S._run.shots++;
   if (S.zb > 0) {
     S.zb--;
     AudioSys.beam();
@@ -2500,7 +2529,7 @@ function shoot() {
 
 function hurtPlayer(dmg) {
   if (S.mode !== 'play') return;
-  S.hp -= dmg;
+  S.hp -= dmg * DIFFc().dmg;
   S.shake = 1.4;
   AudioSys.hurt();
   if (S.hp <= 0) { S.hp = 0; updateHud(); die(); return; }
@@ -2513,6 +2542,7 @@ const _fwd = new THREE.Vector3();
 function throwBottle() {
   if (S.bottles <= 0 || S.hiding) return;
   S.bottles--;
+  S._run.bottles++;
   updateHud();
   camera.getWorldDirection(_fwd);
   const mesh = new THREE.Mesh(
@@ -2608,7 +2638,7 @@ function updateMonster(dt) {
 
   if (d < 45 && lookingAt > 0.75 && !S.hiding) {
     m.stare += dt;
-    if (m.stare > TUNE.STARE_ANGER && m.state !== 'chase') {
+    if (m.stare > TUNE.STARE_ANGER * DIFFc().anger && m.state !== 'chase') {
       m.state = 'chase';
       m.chaseT = 7;
       AudioSys.growl(Math.min(1, d / 50));
@@ -2636,11 +2666,11 @@ function updateMonster(dt) {
       m.target.set(S.pos.x + Math.cos(a) * r, 0, S.pos.z + Math.sin(a) * r);
     }
     const dir = new THREE.Vector3().subVectors(m.target, m.pos).setY(0).normalize();
-    sp = TUNE.MON_WANDER;
+    sp = TUNE.MON_WANDER * DIFFc().mon;
     m.pos.addScaledVector(dir, sp * dt);
     if (!S.hiding && d < hearRadius() && Math.random() < dt * 0.3) m.state = 'stalk';
   } else if (m.state === 'stalk') {
-    sp = TUNE.MON_STALK;
+    sp = TUNE.MON_STALK * DIFFc().mon;
     m.pos.addScaledVector(toP, sp * dt);
     if (!S.hiding && (d < 10 || m.stare > 2)) { m.state = 'chase'; m.chaseT = 8; }
     if (d > 70) m.state = 'wander';
@@ -2648,13 +2678,13 @@ function updateMonster(dt) {
     m.investigateT -= dt;
     const dir = new THREE.Vector3().subVectors(m.target, m.pos).setY(0);
     if (dir.length() > 2 && m.investigateT > 0) {
-      sp = TUNE.MON_INVESTIGATE;
+      sp = TUNE.MON_INVESTIGATE * DIFFc().mon;
       m.pos.addScaledVector(dir.normalize(), sp * dt);
     } else {
       m.state = 'stalk';
     }
   } else if (m.state === 'chase') {
-    sp = TUNE.MON_CHASE;
+    sp = TUNE.MON_CHASE * DIFFc().mon;
     m.pos.addScaledVector(toP, sp * dt);
   }
 
@@ -2752,7 +2782,7 @@ function updatePlayer(dt) {
   placeCamera(dt, false);
 
   if (S.torch) {
-    S.battery = Math.max(0, S.battery - dt * 1.1);
+    S.battery = Math.max(0, S.battery - dt * 1.1 * DIFFc().batt);
     if (S.battery < 20 && !S._saidLow) { S._saidLow = true; Voices.say('ethan', 'البطارية تنفد… يجب أن أجد أخرى.'); }
     if (S.battery <= 0) { S.torch = false; AudioSys.toggle(); }
   }
@@ -3048,6 +3078,7 @@ function bossDefeated() {
   if (!BOSS.active) return;
   const wasFinal = BOSS.final;
   BOSS.active = false;
+  unlockAch('boss');
   BOSS.final = false;
   BOSS.obj.visible = false;
   S.mode = 'cine';
@@ -3342,6 +3373,9 @@ function loop(t) {
   if (S.mode === 'cine') {
     Cinematic.update(dt, camera);
   } else if (S.mode === 'play') {
+    S._run.t += dt;
+    S._asT = (S._asT || 90) - dt;
+    if (S._asT <= 0) { S._asT = 90; autoSave(); }
     updatePlayer(dt);
     if (BOSS.active) updateBoss(dt);
     else if (S.chapter <= 3) updateMonster(dt);
@@ -3473,4 +3507,122 @@ if (Controls.padConnected) {
   setInterval(() => { if (!unlocked && gate.classList.contains('hidden')) showGate(); }, 2000);
   if (!location.hash) { try { location.hash = '#ad'; } catch (e) {} }
   tickCount();
+})();
+
+/* ---------- v21: difficulty / achievements / device autosave / stats ---------- */
+const DIFFS = {
+  easy:      { label: 'سهل',    mon: 0.85, batt: 0.65, dmg: 0.6,  anger: 1.45 },
+  normal:    { label: 'عادي',   mon: 1.0,  batt: 1.0,  dmg: 1.0,  anger: 1.0 },
+  nightmare: { label: 'كابوس', mon: 1.3,  batt: 1.6,  dmg: 1.7,  anger: 0.6 },
+};
+let DIFF = 'normal';
+try {
+  const d = localStorage.getItem('yd_diff');
+  if (d && DIFFS[d]) DIFF = d;
+} catch (e) {}
+const DIFFc = () => DIFFS[DIFF] || DIFFS.normal;
+
+(function wireDiff() {
+  const row = document.getElementById('diff-row');
+  if (!row) return;
+  const btns = row.querySelectorAll('button[data-diff]');
+  const paint = () => btns.forEach(b => b.classList.toggle('on', b.dataset.diff === DIFF));
+  btns.forEach(b => {
+    b.onclick = () => {
+      DIFF = b.dataset.diff;
+      try { localStorage.setItem('yd_diff', DIFF); } catch (e) {}
+      paint();
+      flashMsg('الصعوبة: ' + DIFFc().label + ' — سرعة الوحش ' + Math.round(DIFFc().mon * 100) + '%');
+      AudioSys.toggle();
+    };
+  });
+  paint();
+})();
+
+function deviceName() {
+  let n = null;
+  try { n = localStorage.getItem('yd_dev'); } catch (e) {}
+  if (!n) {
+    n = 'جهاز-' + String(1000 + Math.floor(Math.random() * 9000));
+    try { localStorage.setItem('yd_dev', n); } catch (e) {}
+  }
+  return n;
+}
+try { const dn = document.getElementById('dev-name'); if (dn) dn.textContent = deviceName(); } catch (e) {}
+
+function autoSave() {
+  if (S.mode !== 'play' && S.mode !== 'pause') return;
+  S.saved = snapshot();
+  S.saved.t = Date.now();
+  try { localStorage.setItem('yd_auto_' + deviceName(), JSON.stringify(S.saved)); } catch (e) {}
+}
+
+const ACH = [
+  { id: 'gate',     ic: '🔓', t: 'المفتاح' }, 
+  { id: 'pages',    ic: '📜', t: 'القصة كاملة — ٥ صفحات' },
+  { id: 'tablet',   ic: '🌀', t: 'قارئ اللوح' },
+  { id: 'gun',      ic: '🔫', t: 'مسلّح — أول مسدس' },
+  { id: 'chapter1', ic: '🌲', t: 'عابر البوابة — دخلت الفصل الأول' },
+  { id: 'boss',     ic: '👑', t: 'سقوط الملك — قتلت MALGRAV' },
+  { id: 'win',      ic: '🏁', t: 'أول نجاة — أنهيت الفصل صفر' },
+  { id: 'no_die',   ic: '😇', t: 'بلا موت — نجاة من أول محاولة' },
+  { id: 'nightmare',ic: '👹', t: 'أسطورة — نجاة على كابوس' },
+];
+const achGet = () => { try { return JSON.parse(localStorage.getItem('yd_ach') || '{}'); } catch (e) { return {}; } };
+function unlockAch(id) {
+  const got = achGet();
+  if (got[id]) return;
+  const a = ACH.find(x => x.id === id);
+  if (!a) return;
+  got[id] = true;
+  try { localStorage.setItem('yd_ach', JSON.stringify(got)); } catch (e) {}
+  flashMsg('🏆 إنجاز جديد — ' + a.t);
+  AudioSys.pickup();
+  Voices.say('voice', 'إنجاز جديد… ' + a.t, 300);
+}
+
+const STATS = (() => {
+  try { return Object.assign({ time: 0, deaths: 0, shots: 0, bottles: 0, wins: 0 }, JSON.parse(localStorage.getItem('yd_stats') || '{}')); }
+  catch (e) { return { time: 0, deaths: 0, shots: 0, bottles: 0, wins: 0 }; }
+})();
+const statsPersist = () => { try { localStorage.setItem('yd_stats', JSON.stringify(STATS)); } catch (e) {} };
+S._run = { t: 0, shots: 0, bottles: 0 };
+function statsMergeRun() {
+  STATS.time += S._run.t;
+  STATS.shots += S._run.shots;
+  STATS.bottles += S._run.bottles;
+  statsPersist();
+}
+const fmtTime = s => {
+  s = Math.floor(s);
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+  return (h ? h + 'س ' : '') + m + 'د ' + (s % 60) + 'ث';
+};
+function fillSummary(id) {
+  const el = $(id);
+  if (!el) return;
+  el.innerHTML = '<span>⏱️ هذه الجولة: <b>' + fmtTime(S._run.t) + '</b></span>' +
+    '<span>💀 موتاتك الكلية: <b>' + STATS.deaths + '</b></span>' +
+    '<span>🔫 طلقاتك: <b>' + (STATS.shots) + '</b></span>' +
+    '<span>🍾 زجاجات: <b>' + STATS.bottles + '</b></span>';
+}
+(function wireAchPanel() {
+  const panel = $('ach-panel');
+  const btn = $('btn-ach');
+  if (!panel || !btn) return;
+  function render() {
+    const got = achGet();
+    const st = $('ach-stats');
+    st.innerHTML = '<div>⏱️ وقت اللعب الكلي <b>' + fmtTime(STATS.time) + '</b></div>' +
+      '<div>💀 الموتات <b>' + STATS.deaths + '</b></div>' +
+      '<div>🔫 الطلقات <b>' + STATS.shots + '</b></div>' +
+      '<div>🏁 نجاحات الفصل صفر <b>' + STATS.wins + '</b></div>' +
+      '<div>🍾 الزجاجات <b>' + STATS.bottles + '</b></div>' +
+      '<div>🏆 الإنجازات <b>' + Object.keys(got).length + '/' + ACH.length + '</b></div>';
+    $('ach-list').innerHTML = ACH.map(a =>
+      '<div class="ach-item' + (got[a.id] ? ' got' : '') + '"><span class="ai">' + a.ic + '</span><span>' +
+      (got[a.id] ? a.t : 'مقفل — ' + a.t) + '</span></div>').join('');
+  }
+  btn.onclick = () => { render(); panel.classList.remove('hidden'); };
+  $('ach-close').onclick = () => panel.classList.add('hidden');
 })();

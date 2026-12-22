@@ -91,6 +91,17 @@
     <path d="M25 6l13 15-13 15h9l13-15L34 6z" fill="url(#g-amber)" opacity=".55"/>
   </symbol>
 </svg>
+<div id="ach-panel" class="hidden">
+  <div class="cl-box">
+    <div class="cl-title">🏆 الإنجازات والإحصاءات</div>
+    <div id="ach-stats" class="ach-stats"></div>
+    <div id="ach-list" class="ach-list"></div>
+    <div class="cl-row">
+      <button id="ach-close" type="button">رجوع</button>
+    </div>
+  </div>
+</div>
+
 <canvas id="c"></canvas>
 
 <div id="ad-gate">
@@ -134,8 +145,7 @@
 
 <div id="settings" class="hidden">
   <div class="cl-box">
-    <div class="cl-title">إعدادات المدير</div>
-    <div class="set-row">
+    <div class="cl-title">إعدادات المدير</div>    <div class="set-row">
       <span>وضع البحث — البوابة والمتاهة</span>
       <button id="set-search" type="button">مفعّل</button>
     </div>
@@ -144,6 +154,7 @@
       <input id="set-code" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="• • • •">
     </div>
     <div class="set-note">رمز اللاعبين الافتراضي: 0256 — يظهر على اللوح في المتاهة. تغيّره من هنا إذا تبي.</div>
+    <div class="set-note">الحفظ التلقائي مرتبط باسم هذا الجهاز: <b id="dev-name">…</b></div>
     <div class="cl-row">
       <button id="set-save" type="button">حفظ</button>
       <button id="set-close" type="button">رجوع</button>
@@ -213,9 +224,16 @@
     اجمع <b>٥ صفحات</b> من القصة، وابقَ بعيداً عن نظره.<br>
     <b>الكشاف يجمّده</b>… لكن بطاريته تنفد.
   </p>
+  <div class="diff-row" id="diff-row">
+    <span class="diff-label">الصعوبة:</span>
+    <button data-diff="easy" type="button">😴 سهل</button>
+    <button data-diff="normal" type="button" class="on">😐 عادي</button>
+    <button data-diff="nightmare" type="button">👹 كابوس</button>
+  </div>
   <button id="btn-start">ادخل الغابة</button>
   <button id="btn-continue" class="hidden">أكمل من آخر حفظ 💾</button>
   <button id="btn-controls">🎬 شاهد طريقة التحكم</button>
+  <button id="btn-ach">🏆 الإنجازات والإحصاءات</button>
   <button id="btn-settings"><svg class="ic"><use href="#ic-gear"/></svg> إعدادات المدير</button>
   <div class="controls-help">
     <span>WASD — المشي</span>
@@ -239,6 +257,7 @@
 <div id="death" class="screen hidden">
   <h1 class="red">لقد وجدك</h1>
   <p>الغابة لا تنسى. والصفحات ما زالت هناك.</p>
+  <div id="death-summary" class="run-summary"></div>
   <button id="btn-load">عد لآخر حفظ 💾</button>
   <button id="btn-retry">ابدأ من جديد</button>
 </div>
@@ -249,7 +268,9 @@
     الباب ينفتح على ممر مظلم…<br>
     صوت من العمق: <b>«أهلاً بك في THE FORGOTTEN WORLD.»</b><br>
     يتبعها الفصل الأول: ASHEN VILLAGE…
+    <span id="win-ach"></span>
   </p>
+  <div id="win-summary" class="run-summary"></div>
   <button id="btn-again">العب مجدداً</button>
 </div>
 
