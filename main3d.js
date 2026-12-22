@@ -141,7 +141,6 @@ if (!Controls.touch) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 }
-torch.shadow.mapSize.set(2048, 2048);
 
 scene.add(new THREE.HemisphereLight(0x25324a, 0x0a0d08, 0.5));
 const moon = new THREE.DirectionalLight(0x8aa0c8, 0.22);
@@ -328,7 +327,7 @@ document.addEventListener('visibilitychange', () => {
 const torch = new THREE.SpotLight(0xffe6b0, 60, 45, 0.42, 0.45, 1.6);
 if (!Controls.touch) {
   torch.castShadow = true;
-  torch.shadow.mapSize.set(1024, 1024);
+  torch.shadow.mapSize.set(2048, 2048);
   torch.shadow.camera.near = 0.5;
   torch.shadow.camera.far = 40;
   torch.shadow.bias = -0.002;
