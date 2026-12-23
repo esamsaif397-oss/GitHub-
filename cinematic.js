@@ -20,7 +20,13 @@ const Cinematic = (() => {
     elTitle.classList.add('hidden');
     elSkip = document.createElement('div');
     elSkip.id = 'cine-skip';
-    elSkip.textContent = 'E / اضغط للتخطي ⏭';
+    elSkip.textContent = '⏭ اضغط هنا للتخطي';
+    elSkip.addEventListener('touchend', e => { e.preventDefault(); e.stopPropagation(); skip(); }, { passive: false });
+    elSkip.addEventListener('click', e => { e.stopPropagation(); skip(); });
+    for (const bar of [elTop, elBot]) {
+      bar.addEventListener('touchend', e => { e.preventDefault(); e.stopPropagation(); skip(); }, { passive: false });
+      bar.addEventListener('click', e => { e.stopPropagation(); skip(); });
+    }
     document.body.appendChild(elTop);
     document.body.appendChild(elBot);
     document.body.appendChild(elTitle);

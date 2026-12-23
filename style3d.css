@@ -293,17 +293,22 @@ body.cine #cine-bar { height: 11vh; }
 
 #cine-skip {
   position: fixed;
-  bottom: 12.5vh;
+  bottom: 14vh;
   right: 24px;
-  z-index: 41;
-  color: #999;
-  font-size: 12px;
+  z-index: 70;
+  color: #ddd;
+  font-size: 14px;
   letter-spacing: 2px;
   display: none;
-  background: rgba(0, 0, 0, 0.4);
-  padding: 6px 14px;
-  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid #666;
+  padding: 12px 20px;
+  border-radius: 6px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
+#cine-skip:active { background: rgba(255, 255, 255, 0.15); }
 body.cine #cine-skip { display: block; }
 
 /* ---------- health, ammo, zero breaker ---------- */

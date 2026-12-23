@@ -3194,7 +3194,7 @@ function startAutoPlay() {
       from: { x: P.x + 16, y: 10, z: P.z + 12 }, to: { x: P.x + 9, y: 6.5, z: P.z + 7 },
       look: mid, dur: 3,
       title: 'AUTO PLAY', sub: 'الإمداد الجوي — QASIM-1 🚁',
-      say: ['voice', 'الصندوق في مكانه… استخدمه جيداً.', 1500],
+      say: ['voice', 'أخي… خذ هذه!', 1500],
     },
     {
       from: { x: P.x - 6, y: 4.2, z: P.z - 3 }, to: { x: P.x - 4, y: 5.2, z: P.z - 6 },
