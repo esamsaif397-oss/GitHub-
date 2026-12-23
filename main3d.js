@@ -12,6 +12,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
 
 /* ---------- story pages ---------- */
 const PAGES = [
@@ -110,6 +111,16 @@ const bloom = new UnrealBloomPass(
   new THREE.Vector2(innerWidth, innerHeight),
   Controls.touch ? 0.35 : 0.6, 0.55, 0.8);
 composer.addPass(bloom);
+/* RT-style contact shadows (SSAO) — enabled only in the Ultra preset */
+let ssao = null;
+try {
+  ssao = new SSAOPass(scene, camera, innerWidth, innerHeight);
+  ssao.kernelRadius = 0.6;
+  ssao.minDistance = 0.001;
+  ssao.maxDistance = 0.12;
+  ssao.enabled = false;
+  composer.insertPass(ssao, 1);
+} catch (e) { ssao = null; }
 /* cinematic grade: film grain + vignette + subtle chromatic aberration */
 const gradePass = new ShaderPass({
   uniforms: {
@@ -272,10 +283,9 @@ const QUALITY = {
   saver:    { label: 'موفر الطاقة', frameMs: 34, pr: Math.max(0.8, _dpr * 0.55), bloom: true, rain: true, dust: true, beam: true, shadows: false, rainFrac: 0.45, dustFrac: 0.5 },
   balanced: { label: 'متوازن',     frameMs: 0,  pr: Math.min(_dpr, Controls.touch ? 1.75 : 2), bloom: true, rain: true, dust: true, beam: true, shadows: !Controls.touch, rainFrac: 1, dustFrac: 1 },
   high:     { label: 'جودة عالية', frameMs: 0,  pr: _dpr, bloom: true, rain: true, dust: true, beam: true, shadows: !Controls.touch, rainFrac: 1, dustFrac: 1 },
-  /* RT-style maximum: native resolution, 4K shadow maps, boosted bloom.
-     (Real hardware ray tracing is not available to WebGL — this is the
-     honest browser ceiling.) */
-  ultra:    { label: 'Ray Tracing (محاكاة)', frameMs: 0, pr: _dpr, bloom: true, rain: true, dust: true, beam: true, shadows: !Controls.touch, rainFrac: 1, dustFrac: 1, shSize: 4096, bloomStr: Controls.touch ? 0.5 : 0.85 },
+  /* RT-style maximum: supersampled resolution (above native), 8K shadow
+     maps, SSAO contact shading, boosted bloom — the honest WebGL ceiling */
+  ultra:    { label: 'Ray Tracing (محاكاة)', frameMs: 0, pr: Math.min(_dpr * 1.5, 3), bloom: true, rain: true, dust: true, beam: true, shadows: !Controls.touch, rainFrac: 1, dustFrac: 1, shSize: 8192, bloomStr: Controls.touch ? 0.55 : 0.95, ssao: !Controls.touch },
 };
 const BLOOM_BASE = Controls.touch ? 0.35 : 0.6;
 let Q = 'balanced';
@@ -295,6 +305,7 @@ function applyQuality() {
   composer.setSize(innerWidth, innerHeight);
   bloom.enabled = cfg.bloom;
   if (bloom.strength !== undefined) bloom.strength = cfg.bloomStr ?? BLOOM_BASE;
+  if (ssao) ssao.enabled = !!cfg.ssao && cfg.bloom;
   renderer.shadowMap.enabled = cfg.shadows;
   try {
     const sh = cfg.shSize || 2048;
@@ -351,6 +362,16 @@ camera.add(torch);
 const torchTarget = new THREE.Object3D();
 torchTarget.position.set(0, 0, -1);
 camera.add(torchTarget);
+/* volumetric flashlight beam — additive cone, one draw call */
+const torchBeam = new THREE.Mesh(
+  new THREE.ConeGeometry(2.1, 8.5, 24, 1, true),
+  new THREE.MeshBasicMaterial({
+    color: 0xffe6b0, transparent: true, opacity: 0.055,
+    blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide,
+  }));
+torchBeam.rotation.x = -Math.PI / 2;
+torchBeam.position.set(0.25, -0.15, -4.6);
+camera.add(torchBeam);
 torch.target = torchTarget;
 scene.add(camera);
 
