@@ -133,6 +133,7 @@ const Controls = (() => {
       if (edge(1)) edges.C = true;       /* B / Circle */
       if (edge(3)) edges.V = true;       /* Y / Triang */
       if (edge(7)) edges.shoot = true;   /* RT / R2    */
+      if (edge(4)) edges.rpg = true;     /* LB / L1    */
       if (edge(8)) edges.map = true;     /* Select/Back/Share */
       if (edge(9)) edges.pause = true;   /* Start      */
       sprint = b(10);                    /* L3         */

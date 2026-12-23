@@ -54,6 +54,7 @@ const S = {
   bob: 0, stepT: 0,
   battery: 100, torch: true,
   hp: 100, ammo: 0, hasGun: false, zb: 0, _aimT: 0,
+  hasRPG: false, rockets: 0, hasAxe: false,
   pages: 0, bottles: 0,
   crouch: false, hiding: false, hideTable: null,
   third: false,
@@ -1875,8 +1876,10 @@ function updateHud() {
   hud.state.innerHTML = (S.crouch ? '<svg class="ic"><use href="#ic-crouch"/></svg> زحف' : S.third ? '<svg class="ic"><use href="#ic-cam"/></svg> منظور ثالث' : '<svg class="ic"><use href="#ic-stand"/></svg> واقف');
   hud.hp.style.width = Math.max(0, S.hp) + '%';
   hud.hp.style.background = S.hp < 35 ? '#c02020' : 'linear-gradient(90deg,#a83a3a,#e05555)';
-  hud.ammo.innerHTML = `<svg class="ic"><use href="#ic-pistol"/></svg> ${S.ammo}`;
-  hud.ammo.classList.toggle('hidden', !S.hasGun);
+  hud.ammo.innerHTML = `<svg class="ic"><use href="#ic-pistol"/></svg> ${S.ammo}` + (S.hasRPG ? ` · 🚀 ${S.rockets}` : '');
+  hud.ammo.classList.toggle('hidden', !S.hasGun && !S.hasRPG);
+  const tRpg = document.getElementById('t-rpg');
+  if (tRpg) tRpg.classList.toggle('hidden', !(S.hasRPG && S.rockets > 0));
   hud.zb.innerHTML = `<svg class="ic"><use href="#ic-bolt"/></svg> ZERO BREAKER: ${S.zb}`;
   hud.zb.classList.toggle('hidden', S.zb <= 0);
 }
@@ -1893,6 +1896,7 @@ function snapshot() {
     herbTaken: herbMeshes.map(h => h.userData.taken),
     ammoTaken: ammoMeshes.map(a => a.userData.taken),
     gunTaken: gunMesh.userData.taken,
+    rpg: !!S.hasRPG, rockets: S.rockets | 0, axe: !!S.hasAxe,
     gateOpen: S.gateOpen,
     knowsCode: !!S.knowsCode,
     chapter: S.chapter,
@@ -1911,6 +1915,8 @@ function applySnapshot(s) {
   S.yaw = s.yaw; S.pitch = 0;
   S.pages = s.pages; S.battery = s.battery; S.bottles = s.bottles;
   S.hp = s.hp ?? 100; S.ammo = s.ammo ?? 0; S.hasGun = !!s.hasGun; S.zb = s.zb ?? 0;
+  S.hasRPG = !!s.rpg; S.rockets = s.rockets ?? 0; S.hasAxe = !!s.axe;
+  axeMesh.visible = S.hasAxe;
   pageMeshes.forEach((p, i) => { p.userData.taken = s.pagesTaken[i]; p.visible = !s.pagesTaken[i]; });
   batteryMeshes.forEach((b, i) => { b.userData.taken = s.battTaken[i]; b.visible = !s.battTaken[i]; });
   bottleMeshes.forEach((b, i) => { b.userData.taken = s.bottlesTaken[i]; b.visible = !s.bottlesTaken[i]; });
@@ -2137,6 +2143,7 @@ addEventListener('keydown', e => {
     flashMsg(`حساسية الفأرة: ${S.sens.toFixed(1)}x`);
   }
   if (e.code === 'KeyQ') throwBottle();
+  if (e.code === 'KeyG') fireRocket();
   if (e.code === 'KeyE') tryPickup();
   if (e.code === 'KeyM') toggleMap();
   if (e.code === 'Space') shoot();
@@ -2385,6 +2392,10 @@ function playControlsCine() {
 function startGame(fromSave) {
   S.battery = 100; S.torch = true; S.pages = 0; S.bottles = 0;
   S.hp = 100; S.ammo = 0; S.hasGun = false; S.zb = 0;
+  S.hasRPG = false; S.rockets = 0; S.hasAxe = false; S._rpgT = 0; S._axeT = 0;
+  axeMesh.visible = false;
+  axePickup.visible = false; rpgCrate.visible = false; rpgCrate.position.set(6, -2, -150);
+  HELI.on = false; heli.visible = false;
   S.danger = 0; S.shake = 0; S.crouch = false; S.hiding = false; S.third = false;
   S.adrenaline = 0;
   MONSTER.pos.set(0, 0, -40);
@@ -2528,6 +2539,29 @@ function tryPickup() {
   }
   for (const tw of typewriters) {
     if (Math.hypot(S.pos.x - tw.x, S.pos.z - tw.z) < 2.4) { saveGame(); return; }
+  }
+
+  if (rpgCrate.visible && Math.hypot(rpgCrate.position.x - S.pos.x, rpgCrate.position.z - S.pos.z) < 2.6 && rpgCrate.position.y < 2) {
+    rpgCrate.visible = false;
+    S.hasRPG = true;
+    S.rockets = 3;
+    AudioSys.pickup();
+    flashMsg('🚀 القاذفة R7 بين يديك — ٣ صواريخ! (زر 🚀 أو G)');
+    Voices.say('ethan', 'هذا سيؤذي… كثيراً.', 1200);
+    unlockAch('rpg');
+    updateHud();
+    return;
+  }
+  if (axePickup.visible && Math.hypot(axePickup.position.x - S.pos.x, axePickup.position.z - S.pos.z) < 2.6) {
+    axePickup.visible = false;
+    S.hasAxe = true;
+    axeMesh.visible = true;
+    AudioSys.pickup();
+    flashMsg('🪓 فأس مغطى بالدم — اقترب من الملك واضغط الإطلاق للضرب');
+    Voices.say('ethan', 'بالفأس… كسرنا حصارهم من قبل.', 1400);
+    unlockAch('axe');
+    updateHud();
+    return;
   }
   for (const p of pageMeshes) {
     if (p.userData.taken) continue;
@@ -2880,7 +2914,15 @@ function shoot() {
     updateHud();
     return;
   }
-  if (!S.hasGun) { flashMsg('لا تملك سلاحاً بعد — ابحث عنه'); return; }
+  if (!S.hasGun && !S.hasAxe) { flashMsg('لا تملك سلاحاً بعد — ابحث عنه'); return; }
+  /* axe melee first when close — no ammo needed */
+  if (S.hasAxe) {
+    const ed = BOSS.active
+      ? Math.hypot(BOSS.pos.x - S.pos.x, BOSS.pos.z - S.pos.z)
+      : (MONSTER.obj.visible && MONSTER.state !== 'dormant' ? Math.hypot(MONSTER.pos.x - S.pos.x, MONSTER.pos.z - S.pos.z) : 99);
+    if (ed < (BOSS.active ? 4 : 3.4)) { swingAxe(); return; }
+  }
+  if (!S.hasGun) { flashMsg('لا ذخيرة! اقترب لضربات الفأس 🪓'); return; }
   if (S.ammo <= 0) { flashMsg('لا ذخيرة! ابحث عن صناديق 📦'); AudioSys.toggle(); return; }
   S.ammo--;
   AudioSys.bang();
@@ -2944,13 +2986,246 @@ function throwBottle() {
   AudioSys.footstep(true);
 }
 
+/* ---------- helicopter supply drop: RPG crate (blood-stained) + boss axe ---------- */
+const heli = new THREE.Group();
+{
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.6, 4.4), new THREE.MeshStandardMaterial({ color: 0x2e3b2e, roughness: 0.6, metalness: 0.3 }));
+  body.position.y = 0;
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(1.05, 10, 8), new THREE.MeshStandardMaterial({ color: 0x1c261c, roughness: 0.25, metalness: 0.5 }));
+  nose.position.set(0, -0.1, 2.4); nose.scale.z = 1.4;
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 3.6), new THREE.MeshStandardMaterial({ color: 0x2e3b2e, roughness: 0.6 }));
+  tail.position.set(0, 0.3, -3.6);
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.1, 0.8), new THREE.MeshStandardMaterial({ color: 0x8a2020, roughness: 0.5 }));
+  fin.position.set(0, 0.9, -5.1);
+  const skidL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 3.4), new THREE.MeshStandardMaterial({ color: 0x141a14 }));
+  skidL.position.set(-0.9, -1.05, 0);
+  const skidR = skidL.clone(); skidR.position.x = 0.9;
+  heli.add(body, nose, tail, fin, skidL, skidR);
+}
+const rotorMain = new THREE.Mesh(new THREE.BoxGeometry(11, 0.06, 0.5), new THREE.MeshStandardMaterial({ color: 0x0c0f0c }));
+rotorMain.position.y = 1.15;
+const rotorCross = rotorMain.clone(); rotorCross.rotation.y = Math.PI / 2;
+const rotorTail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.7, 0.22), new THREE.MeshStandardMaterial({ color: 0x0c0f0c }));
+rotorTail.position.set(0.28, 0.9, -5.1);
+heli.add(rotorMain, rotorCross, rotorTail);
+heli.visible = false;
+scene.add(heli);
+const HELI = { on: false, t: 0, dropAt: new THREE.Vector3(6, 0, -150), state: 'in', rotorT: 0, chopT: 0 };
+const rpgCrate = new THREE.Group();
+{
+  const box = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 1.1), new THREE.MeshStandardMaterial({ color: 0x4a4234, roughness: 0.9 }));
+  box.position.y = 0.4;
+  rpgCrate.add(box);
+  for (let i = 0; i < 5; i++) {
+    const blood = new THREE.Mesh(new THREE.CircleGeometry(0.1 + Math.random() * 0.16, 7), new THREE.MeshBasicMaterial({ color: 0x6e1212, transparent: true, opacity: 0.9 }));
+    blood.rotation.x = -Math.PI / 2;
+    blood.position.set((Math.random() - 0.5) * 0.8, 0.81, (Math.random() - 0.5) * 0.8);
+    rpgCrate.add(blood);
+  }
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.3, 8), new THREE.MeshStandardMaterial({ color: 0x333826, roughness: 0.5, metalness: 0.4 }));
+  tube.rotation.z = Math.PI / 2.4;
+  tube.position.set(0, 0.95, 0);
+  rpgCrate.add(tube);
+}
+rpgCrate.position.set(6, -2, -150);
+rpgCrate.visible = false;
+scene.add(rpgCrate);
+const axePickup = new THREE.Group();
+{
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 1.1, 7), new THREE.MeshStandardMaterial({ color: 0x5a4028, roughness: 0.9 }));
+  handle.position.y = 0.55;
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.28, 0.09), new THREE.MeshStandardMaterial({ color: 0x7a7f86, roughness: 0.35, metalness: 0.7 }));
+  head.position.set(0.22, 1.02, 0);
+  axePickup.add(handle, head);
+  const blood = new THREE.Mesh(new THREE.CircleGeometry(0.14, 7), new THREE.MeshBasicMaterial({ color: 0x6e1212, transparent: true, opacity: 0.9 }));
+  blood.rotation.x = -Math.PI / 2;
+  blood.position.set(0.22, 0.02, 0);
+  axePickup.add(blood);
+}
+axePickup.position.set(-8, 0, -166);
+axePickup.visible = false;
+scene.add(axePickup);
+
+const axeMesh = new THREE.Group();
+{
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.8, 7), new THREE.MeshStandardMaterial({ color: 0x5a4028, roughness: 0.9 }));
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.2, 0.07), new THREE.MeshStandardMaterial({ color: 0x7a7f86, roughness: 0.35, metalness: 0.7 }));
+  head.position.set(0.16, 0.34, 0);
+  const blood = new THREE.Mesh(new THREE.CircleGeometry(0.09, 7), new THREE.MeshBasicMaterial({ color: 0x6e1212, transparent: true, opacity: 0.85 }));
+  blood.rotation.x = -Math.PI / 2;
+  blood.position.set(0.16, 0.13, 0);
+  axeMesh.add(handle, head, blood);
+  axeMesh.position.set(0.42, -0.38, -0.75);
+  axeMesh.rotation.set(0.3, -0.4, 0.2);
+  axeMesh.visible = false;
+  camera.add(axeMesh);
+}
+const HELE = { inDur: 7, hoverDur: 4, outDur: 6, alt: 26 };
+
+function startHeliDrop() {
+  if (HELI.on || S.hasRPG) return;
+  HELI.on = true; HELI.t = 0; HELI.state = 'in';
+  heli.position.set(HELI.dropAt.x - 120, HELE.alt, HELI.dropAt.z + 60);
+  heli.rotation.y = Math.atan2(HELI.dropAt.x - heli.position.x, HELI.dropAt.z - heli.position.z);
+  heli.visible = true;
+  flashMsg('🚁 هليكوبتر! يلقي إمدادات في الساحة');
+  Voices.say('voice', 'إمدادات جوية! لك ولملك الوحوش… استغلها!', 1800);
+}
+function updateHeli(dt) {
+  if (!HELI.on) return;
+  HELI.t += dt;
+  HELI.rotorT += dt * 22;
+  rotorMain.rotation.y = HELI.rotorT;
+  rotorCross.rotation.y = HELI.rotorT;
+  rotorTail.rotation.x = HELI.rotorT * 1.6;
+  HELI.chopT -= dt;
+  if (HELI.chopT <= 0) { HELI.chopT = 0.16; AudioSys.footstep(true); }
+  if (HELI.state === 'in') {
+    const k = Math.min(1, HELI.t / HELE.inDur);
+    heli.position.set(HELI.dropAt.x - 120 * (1 - k), HELE.alt - 6 * Math.sin(k * Math.PI), HELI.dropAt.z + 60 * (1 - k));
+    if (k >= 1) { HELI.state = 'hover'; HELI.t = 0; }
+  } else if (HELI.state === 'hover') {
+    heli.position.set(HELI.dropAt.x + Math.sin(HELI.t * 1.2) * 1.2, HELE.alt, HELI.dropAt.z + Math.cos(HELI.t * 1.2) * 1.2);
+    if (HELI.t >= 1.2 && !rpgCrate.visible) {
+      rpgCrate.visible = true;
+      rpgCrate.position.set(HELI.dropAt.x, HELE.alt - 1, HELI.dropAt.z);
+      flying.push({ mesh: rpgCrate, vel: new THREE.Vector3(0, -11, 0), spin: new THREE.Vector3(0, 0, 0), crate: true });
+    }
+    if (HELI.t >= HELE.hoverDur) { HELI.state = 'out'; HELI.t = 0; heli.rotation.y += Math.PI * 0.6; }
+  } else if (HELI.state === 'out') {
+    const k = Math.min(1, HELI.t / HELE.outDur);
+    heli.position.set(HELI.dropAt.x + 130 * k, HELE.alt + 18 * k, HELI.dropAt.z - 70 * k);
+    if (k >= 1) { HELI.on = false; heli.visible = false; }
+  }
+}
+
+function fireRocket() {
+  if (S.mode !== 'play' || S.hiding) return;
+  if (!S.hasRPG) { flashMsg('لا تملك القاذفة — انتظر الإمداد الجوي 🚁'); return; }
+  if (S.rockets <= 0) { flashMsg('خلصت الصواريخ! استخدم الفأس 🪓'); return; }
+  if ((S._rpgT || 0) > 0) return;
+  S._rpgT = 0.9;
+  S.rockets--;
+  updateHud();
+  camera.getWorldDirection(_fwd);
+  const rocket = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.07, 0.07, 0.55, 7),
+    new THREE.MeshStandardMaterial({ color: 0x4a4a3a, roughness: 0.4, metalness: 0.5, emissive: 0x552200, emissiveIntensity: 0.8 }));
+  rocket.rotation.x = Math.PI / 2;
+  rocket.position.copy(S.pos).addScaledVector(_fwd, 0.8);
+  scene.add(rocket);
+  flying.push({ mesh: rocket, vel: new THREE.Vector3().copy(_fwd).multiplyScalar(26), spin: new THREE.Vector3(0, 0, 0), rocket: true });
+  AudioSys.bang();
+  muzzleLight.intensity = 45;
+  _muzzleT = 0.18;
+  S.shake = 0.8;
+}
+
+function explode(x, y, z) {
+  const boom = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 12, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffa830, transparent: true, opacity: 0.95, depthWrite: false }));
+  boom.position.set(x, Math.max(0.8, y), z);
+  scene.add(boom);
+  flying.push({ mesh: boom, vel: new THREE.Vector3(0, 0, 0), spin: new THREE.Vector3(0, 0, 0), boom: true, life: 0.55, max: 7 });
+  const fire = new THREE.PointLight(0xff8830, 60, 22);
+  fire.position.set(x, Math.max(1.2, y), z);
+  scene.add(fire);
+  flying.push({ mesh: fire, vel: new THREE.Vector3(0, 0, 0), spin: new THREE.Vector3(0, 0, 0), light: true, life: 0.5 });
+  S.shake = 1.8;
+  AudioSys.stinger(0.8);
+  const bd = Math.hypot(x - BOSS.pos.x, z - BOSS.pos.z);
+  if (BOSS.active && bd < 7) {
+    BOSS.hp -= 34;
+    flashMsg('💥 صاروخ مباشر على الملك! −34');
+    if (BOSS.hp <= 0) bossDefeated();
+  }
+  const md = Math.hypot(x - MONSTER.pos.x, z - MONSTER.pos.z);
+  if (MONSTER.obj.visible && MONSTER.state !== 'dormant' && md < 7) {
+    stunMonster(6);
+    MONSTER.state = 'stalk';
+    flashMsg('💥 انفجار قوي — الوحش محروق ومصعوق!');
+  }
+  const pd = Math.hypot(x - S.pos.x, z - S.pos.z);
+  if (pd < 4.2) hurtPlayer(16);
+}
+
+function swingAxe() {
+  if ((S._axeT || 0) > 0) return false;
+  S._axeT = 0.5;
+  AudioSys.footstep(true);
+  if (BOSS.active) {
+    const d = Math.hypot(BOSS.pos.x - S.pos.x, BOSS.pos.z - S.pos.z);
+    if (d < 4) {
+      BOSS.hp -= 25;
+      flashMsg('🪓 ضربة فأس على الملك! −25');
+      AudioSys.growl(0.4);
+      if (BOSS.hp <= 0) bossDefeated();
+      updateHud();
+      return true;
+    }
+  } else if (MONSTER.obj.visible && MONSTER.state !== 'dormant') {
+    const d = Math.hypot(MONSTER.pos.x - S.pos.x, MONSTER.pos.z - S.pos.z);
+    if (d < 3.4) {
+      stunMonster(3.5);
+      MONSTER.state = 'stalk';
+      flashMsg('🪓 ضربة فأس — أبطأته!');
+      AudioSys.growl(0.3);
+      return true;
+    }
+  }
+  flashMsg('🪓 ضربة في الهواء — قرّب أكثر');
+  return true;
+}
+
 function updateFlying(dt) {
   for (let i = flying.length - 1; i >= 0; i--) {
     const f = flying[i];
-    f.vel.y -= 9.8 * dt;
+    if (f.boom) {
+      f.life -= dt;
+      const k = 1 - Math.max(0, f.life) / f.max;
+      f.mesh.scale.setScalar(1 + k * f.max);
+      f.mesh.material.opacity = 0.95 * (1 - k);
+      if (f.life <= 0) { scene.remove(f.mesh); flying.splice(i, 1); }
+      continue;
+    }
+    if (f.light) {
+      f.life -= dt;
+      f.mesh.intensity = 60 * Math.max(0, f.life) / 0.5;
+      if (f.life <= 0) { scene.remove(f.mesh); flying.splice(i, 1); }
+      continue;
+    }
+    if (!f.rocket && !f.crate) f.vel.y -= 9.8 * dt;
+    else if (f.rocket) f.vel.y -= 1.2 * dt;
     f.mesh.position.addScaledVector(f.vel, dt);
-    f.mesh.rotation.x += f.spin.x * dt;
-    f.mesh.rotation.z += f.spin.z * dt;
+    if (!f.crate) {
+      f.mesh.rotation.x += f.spin.x * dt;
+      f.mesh.rotation.z += f.spin.z * dt;
+    }
+    if (f.crate) {
+      if (f.mesh.position.y <= 0) {
+        f.mesh.position.y = 0;
+        flying.splice(i, 1);
+        AudioSys.thud ? AudioSys.thud() : AudioSys.footstep(true);
+        S.shake = 1.2;
+        flashMsg('📦 نزل الصندوق — اقترب واضغط E لالتقاط القاذفة');
+      }
+      continue;
+    }
+    if (f.rocket) {
+      const bd = Math.hypot(f.mesh.position.x - BOSS.pos.x, f.mesh.position.z - BOSS.pos.z);
+      const md = Math.hypot(f.mesh.position.x - MONSTER.pos.x, f.mesh.position.z - MONSTER.pos.z);
+      const hit = (BOSS.active && bd < 2.8) || (MONSTER.obj.visible && MONSTER.state !== 'dormant' && md < 2.2) ||
+        f.mesh.position.y <= 0.15 || collides(f.mesh.position.x, f.mesh.position.z);
+      if (hit) {
+        const p = f.mesh.position.clone();
+        scene.remove(f.mesh);
+        flying.splice(i, 1);
+        explode(p.x, p.y, p.z);
+        continue;
+      }
+      continue;
+    }
     if (f.mesh.position.y <= 0.15) {
       scene.remove(f.mesh);
       flying.splice(i, 1);
@@ -3728,6 +4003,9 @@ function startChapter5() {
     S.pos.set(0, TUNE.EYE_STAND, -140);
     S.yaw = 0; S.pitch = 0; S.yawT = 0; S.pitchT = 0;
     MONSTER.obj.visible = false;
+    axePickup.visible = true;
+    rpgCrate.visible = false;
+    startHeliDrop();
     AudioSys.startAmbient();
     setScreens(null);
     S.mode = 'play';
@@ -3902,6 +4180,7 @@ function loop(t) {
     if (S._hudT <= 0) { S._hudT = 0.5; updateHud(); healGates(); }
     updatePlayer(dt);
     autoGateCross();
+    updateHeli(dt);
     if (BOSS.active) updateBoss(dt);
     else if (S.chapter <= 3) updateMonster(dt);
     updateFlying(dt);
@@ -3931,7 +4210,11 @@ function loop(t) {
     if (Controls.consume('V')) toggleView();
     if (Controls.consume('map')) toggleMap();
     if (Controls.consume('shoot')) shoot();
+    if (Controls.consume('rpg')) fireRocket();
     if (Controls.consume('pause')) pauseGame();
+    S._axeT = Math.max(0, (S._axeT || 0) - dt);
+    S._rpgT = Math.max(0, (S._rpgT || 0) - dt);
+    axeMesh.rotation.x = 0.3 - (S._axeT > 0 ? Math.sin((0.5 - S._axeT) / 0.5 * Math.PI) * 1.5 : 0);
   } else if (S.mode === 'note') {
     if (Controls.consume('E')) closeNote();
   } else if (S.mode === 'map') {
@@ -4108,6 +4391,8 @@ const ACH = [
   { id: 'pages',    ic: '📜', t: 'القصة كاملة — ٥ صفحات' },
   { id: 'tablet',   ic: '🌀', t: 'قارئ اللوح' },
   { id: 'gun',      ic: '🔫', t: 'مسلّح — أول مسدس' },
+  { id: 'rpg',      ic: '🚀', t: 'قاذف الإمداد — التقطت RPG' },
+  { id: 'axe',      ic: '🪓', t: 'فأس الدم — سلاح الملك' },
   { id: 'chapter1', ic: '🌲', t: 'عابر البوابة — دخلت الفصل الأول' },
   { id: 'boss',     ic: '👑', t: 'سقوط الملك — قتلت MALGRAV' },
   { id: 'win',      ic: '🏁', t: 'أول نجاة — أنهيت الفصل صفر' },
