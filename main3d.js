@@ -3182,56 +3182,87 @@ function swingAxe() {
   return true;
 }
 
-/* AUTO PLAY: the moment the supply crate lands — the camera pulls away and the
-   RPG strike on MALGRAV plays itself, ending with the king screaming */
+/* AUTO PLAY: the crate lands, the camera pulls away and an AI-driven sequence
+   plays itself — walk to the crate, take the RPG, fire 3 rockets at MALGRAV,
+   then the second world opens on its own */
+function autoRocket() {
+  const B = BOSS.pos;
+  const aim = new THREE.Vector3(B.x - S.pos.x, 0, B.z - S.pos.z).normalize();
+  const rocket = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.07, 0.07, 0.55, 7),
+    new THREE.MeshStandardMaterial({ color: 0x4a4a3a, roughness: 0.4, metalness: 0.5, emissive: 0x552200, emissiveIntensity: 1.2 }));
+  rocket.rotation.x = Math.PI / 2;
+  rocket.position.set(S.pos.x, 1.7, S.pos.z).addScaledVector(aim, 0.8);
+  scene.add(rocket);
+  flying.push({ mesh: rocket, vel: aim.multiplyScalar(26), spin: new THREE.Vector3(0, 0, 0), rocket: true });
+  AudioSys.bang();
+  muzzleLight.intensity = 45;
+  _muzzleT = 0.18;
+  flashMsg('🚀 إطلاق تلقائي على الملك!');
+}
+
 function startAutoPlay() {
-  if (S._autoPlayed || !BOSS.active) return;
+  if (S._autoPlayed || !BOSS.active || S.hasRPG) return;
   S._autoPlayed = true;
-  const P = S.pos, B = BOSS.pos, C = HELI.dropAt;
-  const mid = { x: (P.x + C.x) / 2, y: 2, z: (P.z + C.z) / 2 };
+  const P = { x: S.pos.x, z: S.pos.z };
+  const CR = rpgCrate.position;
+  const B = BOSS.pos;
+  const dir = new THREE.Vector3(CR.x - P.x, 0, CR.z - P.z);
+  const dist = Math.max(0.001, dir.length());
+  dir.normalize();
+  const stand = { x: CR.x - dir.x * 1.7, z: CR.z - dir.z * 1.7 };
+  const lerpPos = (from, to) => (_dt, k) => { S.pos.x = from.x + (to.x - from.x) * k; S.pos.z = from.z + (to.z - from.z) * k; };
   S.mode = 'cine';
   $('hud').classList.add('hidden');
   if (document.pointerLockElement) document.exitPointerLock();
   Cinematic.play([
     {
       from: { x: P.x + 16, y: 10, z: P.z + 12 }, to: { x: P.x + 9, y: 6.5, z: P.z + 7 },
-      look: mid, dur: 3,
+      look: { x: (P.x + CR.x) / 2, y: 2, z: (P.z + CR.z) / 2 }, dur: 2.5,
       title: 'AUTO PLAY', sub: 'الإمداد الجوي — QASIM-1 🚁',
       say: ['voice', 'أخي… خذ هذه!', 1500],
     },
     {
-      from: { x: P.x - 6, y: 4.2, z: P.z - 3 }, to: { x: P.x - 4, y: 5.2, z: P.z - 6 },
-      look: { x: B.x, y: 5, z: B.z }, dur: 3.4,
-      at: 0.7,
+      from: { x: P.x + dir.z * 5, y: 4.5, z: P.z - dir.x * 5 },
+      to: { x: stand.x + dir.z * 3, y: 3.2, z: stand.z - dir.x * 3 },
+      look: { x: CR.x, y: 1.2, z: CR.z }, dur: 4.5,
+      actor: lerpPos(P, stand),
+      at: 4.2,
       fire() {
-        camera.getWorldDirection(_fwd);
-        const rocket = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.07, 0.07, 0.55, 7),
-          new THREE.MeshStandardMaterial({ color: 0x4a4a3a, roughness: 0.4, metalness: 0.5, emissive: 0x552200, emissiveIntensity: 1.2 }));
-        rocket.rotation.x = Math.PI / 2;
-        const aim = new THREE.Vector3(B.x - P.x, 0, B.z - P.z).normalize();
-        rocket.position.set(P.x, 1.7, P.z).addScaledVector(aim, 0.8);
-        scene.add(rocket);
-        flying.push({ mesh: rocket, vel: aim.multiplyScalar(26), spin: new THREE.Vector3(0, 0, 0), rocket: true });
-        AudioSys.bang();
-        muzzleLight.intensity = 45;
-        _muzzleT = 0.18;
-        flashMsg('🚀 إطلاق تلقائي على الملك!');
+        if (!rpgCrate.visible) return;
+        rpgCrate.visible = false;
+        S.hasRPG = true;
+        S.rockets = 3;
+        AudioSys.pickup();
+        flashMsg('🚀 القاذفة R7 بين يديك — ٣ صواريخ!');
+        unlockAch('rpg');
+        updateHud();
       },
+      say: ['ethan', 'القاذفة لك… الآن انتبه!', 1600],
+    },
+    {
+      from: { x: stand.x - dir.x * 6, y: 4, z: stand.z - dir.z * 6 },
+      to: { x: stand.x - dir.x * 3, y: 3.4, z: stand.z - dir.z * 3 },
+      look: { x: B.x, y: 5, z: B.z }, dur: 2.6, at: 0.5,
+      fire() { autoRocket(); },
       say: ['ethan', 'خُذ هذا… من السماء!', 1400],
     },
     {
-      from: { x: B.x + 9, y: 5.5, z: B.z - 10 }, to: { x: B.x + 5, y: 3.2, z: B.z - 6 },
-      look: { x: B.x, y: 4.5, z: B.z }, dur: 2.8, at: 0.2,
-      fire() { AudioSys.roar(); },
-      say: ['monster', 'لااااااااا!', 2500],
+      from: { x: B.x + 12, y: 6, z: B.z - 12 }, to: { x: B.x + 7, y: 4, z: B.z - 7 },
+      look: { x: B.x, y: 4.5, z: B.z }, dur: 2.6, at: 0.5,
+      fire() { autoRocket(); },
+    },
+    {
+      from: { x: B.x - 11, y: 3.5, z: B.z + 11 }, to: { x: B.x - 6, y: 4.5, z: B.z + 6 },
+      look: { x: B.x, y: 4.5, z: B.z }, dur: 3, at: 0.5,
+      fire() { autoRocket(); },
     },
   ], () => {
     setScreens(null);
     S.mode = 'play';
     updateHud();
     try { lockPointer(); } catch (e) {}
-    flashMsg('🚀 الصندوق لك — ٣ صواريخ + الفأس في الساحة');
+    flashMsg('🚀 اكمل المعركة — الفأس قريب أيضًا 🪓');
   });
 }
 

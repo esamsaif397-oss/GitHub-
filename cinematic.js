@@ -85,6 +85,7 @@ const Cinematic = (() => {
     t += dt;
     if (s.fire && s.at && !s._fired && t >= s.at) { s._fired = true; try { s.fire(); } catch (e) {} }
     const k = Math.min(1, t / s.dur);
+    if (s.actor) { try { s.actor(dt, k); } catch (e) {} }
     const e = ease(k);
     const a = s.from, b = s.to;
     camera.position.set(
