@@ -79,7 +79,7 @@ t('الإنجاز لا يتكرر', () => {
   api.unlockAch('win');
   assert(voiceLines === before);
 });
-t('11 إنجازات معرفة', () => assert(api.ACH.length === 11));
+t('12 إنجازات معرفة', () => assert(api.ACH.length === 12));
 t('دمج إحصاءات الجولة', () => {
   S._run = { t: 90, shots: 5, bottles: 2, deaths: 1 };
   api.STATS.deaths = 0; api.STATS.time = 0; api.STATS.shots = 0; api.STATS.bottles = 0;

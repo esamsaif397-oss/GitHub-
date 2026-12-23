@@ -54,6 +54,7 @@ const S = {
   bob: 0, stepT: 0,
   battery: 100, torch: true,
   hp: 100, ammo: 0, hasGun: false, zb: 0, _aimT: 0,
+  playSec: 0, playT: 0, cycle: 0, _hrMark: 0,
   hasRPG: false, rockets: 0, hasAxe: false,
   pages: 0, bottles: 0,
   crouch: false, hiding: false, hideTable: null,
@@ -1908,6 +1909,8 @@ function snapshot() {
     kingdomGateOpen: kingdomGate.userData.open,
     mem: S._mem ? S._mem.slice() : [false, false, false],
     lakeSaid: !!S._lakeSaid,
+    playSec: Math.round(playTotalSec()),
+    cycle: S.cycle || 0,
   };
 }
 function applySnapshot(s) {
@@ -1948,6 +1951,10 @@ function applySnapshot(s) {
   kingdomGate.userData.light.intensity = s.kingdomGateOpen ? 5 : 0;
   S._mem = s.mem ? s.mem.slice() : [false, false, false];
   S._lakeSaid = !!s.lakeSaid;
+  S.playSec = s.playSec || 0;
+  S.playT = 0;
+  S.cycle = s.cycle || 0;
+  updatePlayClock();
   updateHud();
   healGates();
   if (S.chapter === 1) {
@@ -2398,6 +2405,7 @@ function startGame(fromSave) {
   HELI.on = false; heli.visible = false;
   S.danger = 0; S.shake = 0; S.crouch = false; S.hiding = false; S.third = false;
   S._autoPlayed = false;
+  S.playT = 0; S._hrMark = Math.floor(playTotalSec() / 3600); S.cycle = S.cycle || 0; S.playSec = S.playSec || 0;
   S.adrenaline = 0;
   MONSTER.pos.set(0, 0, -40);
   MONSTER.state = 'wander'; MONSTER.stare = 0; MONSTER.chaseT = 0; MONSTER.investigateT = 0; MONSTER.stunT = 0; MONSTER.catchCd = 0;
@@ -2873,7 +2881,7 @@ function winGame() {
     unlockAch('win');
     if (!S._run.deaths) unlockAch('no_die');
     if (DIFF === 'nightmare') unlockAch('nightmare');
-    $('win-ach').textContent = '🏆 إنجازات هذه الجولة محفوظة — النجاحات: ' + STATS.wins;
+    $('win-ach').textContent = '🏆 إنجازات هذه الجولة محفوظة — النجاحات: ' + STATS.wins + ' — ⏱ الرحلة: ' + fmtHours(playTotalSec()) + ' / ٣٧ ساعة';
     Voices.say('voice', 'هذا ليس النهاية…', 2500);
   });
 }
@@ -3885,7 +3893,7 @@ function updateBoss(dt) {
 
   let sp = 0;
   if (B.state === 'stalk') {
-    sp = 2.0 + B.phase * 0.9;
+    sp = (2.0 + B.phase * 0.9) * DIFFc().mon;
     B.pos.addScaledVector(toP, sp * dt);
     B.attackCd -= dt;
     if (d < 4 && B.attackCd <= 0) {
@@ -3983,8 +3991,14 @@ function bossDefeated() {
   ];
   Cinematic.play(shots, () => {
     if (wasFinal) {
-      Voices.say('voice', 'هذا ليس النهاية…', 0);
-      endingSequence();
+      if (playTotalSec() >= GOAL_SEC) {
+        unlockAch('eternal');
+        Voices.say('voice', 'هذا ليس النهاية…', 0);
+        endingSequence();
+      } else {
+        Voices.say('monster', 'رحلتك لم تكتمل… ٣٧ ساعة يجب أن تعيشها أولاً!', 0);
+        cycleTransition();
+      }
     } else {
       Voices.say('monster', 'أنت لا تفهم… أنا بداية كل شيء!', 0);
       startChapter6();
@@ -4264,6 +4278,10 @@ function loop(t) {
     updateFlying(dt);
   } else if (S.mode === 'play') {
     S._run.t += dt;
+    S.playT = (S.playT || 0) + dt;
+    const hr = Math.floor(playTotalSec() / 3600);
+    if (hr > (S._hrMark || 0)) { S._hrMark = hr; flashMsg('⏱ أكملت ' + hr + ' ساعة من ٣٧'); }
+    updatePlayClock();
     S._asT = (S._asT || 90) - dt;
     if (S._asT <= 0) { S._asT = 90; autoSave(); }
     S._hudT = (S._hudT || 0) - dt;
@@ -4439,7 +4457,43 @@ try {
   const d = localStorage.getItem('yd_diff');
   if (d && DIFFS[d]) DIFF = d;
 } catch (e) {}
-const DIFFc = () => DIFFS[DIFF] || DIFFS.normal;
+const DIFFc = () => {
+  const c = DIFFS[DIFF] || DIFFS.normal;
+  const cy = 1 + 0.15 * (S.cycle || 0);
+  return { label: c.label, mon: c.mon * cy, batt: c.batt, dmg: c.dmg * cy, anger: c.anger };
+};
+
+/* 37-hour total journey — world 1 + world 2 combined.
+   Playtime is tracked across saves; cycles escalate until the goal is met. */
+const GOAL_SEC = 37 * 3600;
+const playTotalSec = () => (S.playSec || 0) + (S.playT || 0);
+const fmtHours = s => (s / 3600).toFixed(1);
+function updatePlayClock() {
+  if (!S._clock) {
+    S._clock = document.createElement('div');
+    S._clock.id = 'play-clock';
+    const hc = $('hud');
+    if (hc) hc.appendChild(S._clock);
+  }
+  S._clock.textContent = '⏱ ' + fmtHours(playTotalSec()) + ' / ٣٧ ساعة' + (S.cycle ? ' — الدورة ' + (S.cycle + 1) : '');
+}
+function cycleTransition() {
+  const hrs = fmtHours(playTotalSec());
+  S.cycle = (S.cycle || 0) + 1;
+  S.playSec = Math.round(playTotalSec());
+  S.playT = 0;
+  S.mode = 'cine';
+  $('hud').classList.add('hidden');
+  if (document.pointerLockElement) document.exitPointerLock();
+  Cinematic.play([
+    {
+      from: { x: 4, y: 2.2, z: 62 }, to: { x: 1, y: 1.7, z: 54 },
+      look: { x: 0, y: 2.4, z: 30 }, dur: 6,
+      title: 'الدورة ' + (S.cycle + 1), sub: '⏱ ' + hrs + ' / ٣٧ ساعة — الوحوش أسرع وأشرس +15%',
+      say: ['monster', 'لم تنتهِ الرحلة بعد… ارجع وواجه كل شيء من جديد!', 2500],
+    },
+  ], () => { startGame(false); });
+}
 
 (function wireDiff() {
   const row = document.getElementById('diff-row');
@@ -4488,6 +4542,7 @@ const ACH = [
   { id: 'win',      ic: '🏁', t: 'أول نجاة — أنهيت الفصل صفر' },
   { id: 'no_die',   ic: '😇', t: 'بلا موت — نجاة من أول محاولة' },
   { id: 'nightmare',ic: '👹', t: 'أسطورة — نجاة على كابوس' },
+  { id: 'eternal',  ic: '⏳', t: 'الرحلة الكاملة — ٣٧ ساعة' },
 ];
 const achGet = () => { try { return JSON.parse(localStorage.getItem('yd_ach') || '{}'); } catch (e) { return {}; } };
 function unlockAch(id) {

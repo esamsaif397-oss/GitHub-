@@ -311,6 +311,19 @@ body.cine #cine-bar { height: 11vh; }
 #cine-skip:active { background: rgba(255, 255, 255, 0.15); }
 body.cine #cine-skip { display: block; }
 
+/* ---------- playtime clock (37-hour journey) ---------- */
+#play-clock {
+  position: fixed;
+  top: 8px;
+  left: 10px;
+  color: #9fb4c8;
+  font-size: 12px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  letter-spacing: 1px;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
 /* ---------- health, ammo, zero breaker ---------- */
 #hp-wrap { display: flex; align-items: center; gap: 8px; background: rgba(0, 0, 0, 0.55); border: 1px solid #444; padding: 6px 10px; border-radius: 4px; }
 #hp-bar { width: 140px; height: 10px; background: #221010; border: 1px solid #553333; border-radius: 3px; overflow: hidden; }
