@@ -1820,6 +1820,26 @@ const hud = {
   hp: $('hp-fill'), ammo: $('ammo'), zb: $('zb'),
 };
 
+/* self-healing: all records taken must always mean the chapter gate is open —
+   repairs poisoned autosaves from older builds where the portal flag was lost */
+function healGates() {
+  if (S.chapter === 1 && !exitPortal.userData.open && villageLogs.every(l => l.userData.taken)) {
+    exitPortal.userData.open = true;
+    exitPortal.userData.light.intensity = 9;
+    updateHud();
+  }
+  if (S.chapter === 2 && !cityGate.userData.open && cityRecords.every(r => r.userData.taken)) {
+    cityGate.userData.open = true;
+    cityGate.userData.light.intensity = 9;
+    updateHud();
+  }
+  if (S.chapter === 3 && !kingdomGate.userData.open && kingdomRecords.every(r => r.userData.taken)) {
+    kingdomGate.userData.open = true;
+    kingdomGate.userData.light.intensity = 9;
+    updateHud();
+  }
+}
+
 function setScreens(id) {
   ['start', 'death', 'win', 'pause'].forEach(s => $(s).classList.toggle('hidden', s !== id));
   $('hud').classList.toggle('hidden', !!id);
@@ -1923,6 +1943,7 @@ function applySnapshot(s) {
   S._mem = s.mem ? s.mem.slice() : [false, false, false];
   S._lakeSaid = !!s.lakeSaid;
   updateHud();
+  healGates();
   if (S.chapter === 1) {
     setChapterFog(1);
     S.pos.set(VILLAGE_SPAWN[0], TUNE.EYE_STAND, VILLAGE_SPAWN[1]);
@@ -3878,7 +3899,7 @@ function loop(t) {
     S._asT = (S._asT || 90) - dt;
     if (S._asT <= 0) { S._asT = 90; autoSave(); }
     S._hudT = (S._hudT || 0) - dt;
-    if (S._hudT <= 0) { S._hudT = 0.5; updateHud(); }
+    if (S._hudT <= 0) { S._hudT = 0.5; updateHud(); healGates(); }
     updatePlayer(dt);
     autoGateCross();
     if (BOSS.active) updateBoss(dt);
