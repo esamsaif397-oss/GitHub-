@@ -51,8 +51,10 @@ const Cinematic = (() => {
     t = 0;
     if (idx >= shots.length) { end(); return; }
     const s = shots[idx];
+    s._fired = false;
     if (s.title) showTitle(s.title, s.sub);
     if (s.say && window.Voices) Voices.say(s.say[0], s.say[1], s.say[2] || 0);
+    if (s.fire && !s.at) { try { s.fire(); } catch (e) {} }
   }
 
   function end() {
@@ -75,6 +77,7 @@ const Cinematic = (() => {
     const s = shots[idx];
     if (!s) { end(); return true; }
     t += dt;
+    if (s.fire && s.at && !s._fired && t >= s.at) { s._fired = true; try { s.fire(); } catch (e) {} }
     const k = Math.min(1, t / s.dur);
     const e = ease(k);
     const a = s.from, b = s.to;
