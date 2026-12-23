@@ -2916,12 +2916,12 @@ function shoot() {
     return;
   }
   if (!S.hasGun && !S.hasAxe) { flashMsg('لا تملك سلاحاً بعد — ابحث عنه'); return; }
-  /* axe melee first when close — no ammo needed */
+  /* axe melee only when really touching or out of ammo — never steal pistol shots */
   if (S.hasAxe) {
     const ed = BOSS.active
       ? Math.hypot(BOSS.pos.x - S.pos.x, BOSS.pos.z - S.pos.z)
       : (MONSTER.obj.visible && MONSTER.state !== 'dormant' ? Math.hypot(MONSTER.pos.x - S.pos.x, MONSTER.pos.z - S.pos.z) : 99);
-    if (ed < (BOSS.active ? 4 : 3.4)) { swingAxe(); return; }
+    if (S.ammo <= 0 || ed < 2.2) { swingAxe(); return; }
   }
   if (!S.hasGun) { flashMsg('لا ذخيرة! اقترب لضربات الفأس 🪓'); return; }
   if (S.ammo <= 0) { flashMsg('لا ذخيرة! ابحث عن صناديق 📦'); AudioSys.toggle(); return; }
@@ -2936,7 +2936,9 @@ function shoot() {
     to.y = 0;
     const d = to.length();
     to.normalize();
-    if (d < 45 && _dir.x * to.x + _dir.z * to.z > 0.955) {
+    /* forgiving aim cone — touch screens get the widest */
+    const need = Controls.touch ? 0.90 : 0.93;
+    if (d < 45 && _dir.x * to.x + _dir.z * to.z > need) {
       BOSS.hp -= 4;
       flashMsg(BOSS.phase === 3 ? '💥 أصبته! هو في حاله الأخيرة!' : '💥 أصبته!');
       if (BOSS.hp <= 0) bossDefeated();
@@ -2946,7 +2948,8 @@ function shoot() {
     to.y = 0;
     const d = to.length();
     to.normalize();
-    if (d < 35 && _dir.x * to.x + _dir.z * to.z > 0.97) {
+    const need = Controls.touch ? 0.91 : 0.94;
+    if (d < 35 && _dir.x * to.x + _dir.z * to.z > need) {
       stunMonster(5);
       MONSTER.state = 'stalk';
       flashMsg('✋ أبطأته — اهرب الآن!');
