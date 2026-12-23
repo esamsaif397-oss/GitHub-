@@ -272,7 +272,12 @@ const QUALITY = {
   saver:    { label: 'موفر الطاقة', frameMs: 34, pr: Math.max(0.8, _dpr * 0.55), bloom: true, rain: true, dust: true, beam: true, shadows: false, rainFrac: 0.45, dustFrac: 0.5 },
   balanced: { label: 'متوازن',     frameMs: 0,  pr: Math.min(_dpr, Controls.touch ? 1.75 : 2), bloom: true, rain: true, dust: true, beam: true, shadows: !Controls.touch, rainFrac: 1, dustFrac: 1 },
   high:     { label: 'جودة عالية', frameMs: 0,  pr: _dpr, bloom: true, rain: true, dust: true, beam: true, shadows: !Controls.touch, rainFrac: 1, dustFrac: 1 },
+  /* RT-style maximum: native resolution, 4K shadow maps, boosted bloom.
+     (Real hardware ray tracing is not available to WebGL — this is the
+     honest browser ceiling.) */
+  ultra:    { label: 'Ray Tracing (محاكاة)', frameMs: 0, pr: _dpr, bloom: true, rain: true, dust: true, beam: true, shadows: !Controls.touch, rainFrac: 1, dustFrac: 1, shSize: 4096, bloomStr: Controls.touch ? 0.5 : 0.85 },
 };
+const BLOOM_BASE = Controls.touch ? 0.35 : 0.6;
 let Q = 'balanced';
 try { const q = localStorage.getItem('yd_quality'); if (QUALITY[q]) Q = q; } catch (e) {}
 let _autoSaved = false;
@@ -289,7 +294,15 @@ function applyQuality() {
   if (composer.setPixelRatio) composer.setPixelRatio(pr);
   composer.setSize(innerWidth, innerHeight);
   bloom.enabled = cfg.bloom;
+  if (bloom.strength !== undefined) bloom.strength = cfg.bloomStr ?? BLOOM_BASE;
   renderer.shadowMap.enabled = cfg.shadows;
+  try {
+    const sh = cfg.shSize || 2048;
+    if (torch.shadow.mapSize.x !== sh) {
+      torch.shadow.mapSize.set(sh, sh);
+      if (torch.shadow.map) { torch.shadow.map.dispose(); torch.shadow.map = null; }
+    }
+  } catch (e) {}
   rainGeo.setDrawRange(0, Math.floor(RAIN_N * (cfg.rainFrac ?? 1)));
   dustGeo.setDrawRange(0, Math.floor(DUST_N * (cfg.dustFrac ?? 1)));
   document.querySelectorAll('#pause .q-btns button').forEach(b =>
