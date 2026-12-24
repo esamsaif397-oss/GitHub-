@@ -4,7 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>YOU'RE DEAD — Blackwood Forest 3D</title>
-<link rel="stylesheet" href="style3d.css?v=24">
+<meta name="theme-color" content="#04060a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="YD3D">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="style3d.css?v=25">
 <script type="importmap">
 {
   "imports": {
@@ -333,13 +341,16 @@
   tick();
 })();
 </script>
-<script src="audio3d.js?v=24"></script>
-<script src="voices-data.js?v=24"></script>
-<script src="ai-art.js?v=24"></script>
-<script src="voices.js?v=24"></script>
-<script src="cinematic.js?v=24"></script>
-<script src="controls.js?v=24"></script>
-<script src="multiplayer.js?v=24"></script>
-<script type="module" src="main3d.js?v=24"></script>
+<script src="audio3d.js?v=25"></script>
+<script src="voices-data.js?v=25"></script>
+<script src="ai-art.js?v=25"></script>
+<script src="voices.js?v=25"></script>
+<script src="cinematic.js?v=25"></script>
+<script src="controls.js?v=25"></script>
+<script src="multiplayer.js?v=25"></script>
+<script type="module" src="main3d.js?v=25"></script>
+<script>
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function(){}); }
+</script>
 </body>
 </html>

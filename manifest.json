@@ -1,0 +1,16 @@
+{
+  "name": "YOU'RE DEAD 3D",
+  "short_name": "YD3D",
+  "description": "لعبة رعب نجاة 3D — هرب من الوحش، واجه MALGRAV، واعبر العوالم",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#04060a",
+  "theme_color": "#04060a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

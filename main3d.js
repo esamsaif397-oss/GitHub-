@@ -288,7 +288,7 @@ const QUALITY = {
   ultra:    { label: 'Ray Tracing (محاكاة)', frameMs: 0, pr: Math.min(_dpr * 1.5, 3), bloom: true, rain: true, dust: true, beam: true, shadows: !Controls.touch, rainFrac: 1, dustFrac: 1, shSize: 8192, bloomStr: Controls.touch ? 0.55 : 0.95, ssao: !Controls.touch },
 };
 const BLOOM_BASE = Controls.touch ? 0.35 : 0.6;
-let Q = 'balanced';
+let Q = 'ultra'; /* maximum by default — users can lower it, choice persists */
 try { const q = localStorage.getItem('yd_quality'); if (QUALITY[q]) Q = q; } catch (e) {}
 let _autoSaved = false;
 let _dyn = 1; /* adaptive resolution factor (saver only) */
@@ -1343,9 +1343,9 @@ const ethanLimbs = {};
   torso.position.y = 3.1;
   const shoulders = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.42, 0.75), armor);
   shoulders.position.y = 4.35;
-  const hip = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 10), skin);
+  const hip = new THREE.Mesh(new THREE.SphereGeometry(0.5, 28, 24), skin);
   hip.position.y = 1.85;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.48, 12, 12), skin);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.48, 32, 28), skin);
   head.position.y = 4.95;
   head.scale.set(1, 1.3, 1.12);
   const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.5), armor);
@@ -1370,9 +1370,9 @@ const ethanLimbs = {};
   const footR = footL.clone();
 
   const eyeMat = () => new THREE.MeshBasicMaterial({ color: 0xff1a0d });
-  const eL = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), eyeMat());
+  const eL = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 18), eyeMat());
   eL.position.set(-0.19, 5.05, 0.42);
-  const eR = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), eyeMat());
+  const eR = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 18), eyeMat());
   eR.position.set(0.19, 5.05, 0.42);
 
   const limbArmL = new THREE.Group();
@@ -1450,7 +1450,7 @@ const ammoMeshes = [];
 
 /* ---------- boss arena pillars ---------- */
 {
-  const pilGeo = new THREE.CylinderGeometry(0.8, 1.1, 10, 8);
+  const pilGeo = new THREE.CylinderGeometry(0.8, 1.1, 10, 28);
   const pilMat = new THREE.MeshStandardMaterial({ color: 0x3c3c46, roughness: 0.95 });
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2;
@@ -1626,10 +1626,10 @@ const cityGate = new THREE.Group();
     }
   }
   for (const [cx2, cz2] of [[397, 92], [415, 114]]) {
-    const clock = new THREE.Mesh(new THREE.CircleGeometry(1.1, 24), clockMat);
+    const clock = new THREE.Mesh(new THREE.CircleGeometry(1.1, 48), clockMat);
     clock.position.set(cx2, 5, cz2 + 3.56);
     scene.add(clock);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.05, 6, 24), ringMat);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.05, 12, 48), ringMat);
     ring.position.copy(clock.position);
     scene.add(ring);
   }
@@ -1672,11 +1672,11 @@ const kingdomGate = new THREE.Group();
       const ped = new THREE.Mesh(new THREE.BoxGeometry(3, 1.4, 3), pedestalMat);
       ped.position.set(x, 0.7, z);
       scene.add(ped);
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 8, 8), sMat);
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 8, 28), sMat);
       body.position.set(x, 5.4, z);
       if (!Controls.touch) body.castShadow = true;
       scene.add(body);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(1.0, 10, 10), sMat);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(1.0, 28, 24), sMat);
       head.position.set(x, 10.2, z);
       scene.add(head);
       SOLIDS.push({ x, z, r: 2.1 });
@@ -1725,7 +1725,7 @@ const lakeEntrance = new THREE.Group();
 {
   farGround(800, 100, 200, 0x0c0e12);
   const water = new THREE.Mesh(
-    new THREE.CircleGeometry(72, 48),
+    new THREE.CircleGeometry(72, 96),
     new THREE.MeshStandardMaterial({ color: 0x05070d, roughness: 0.08, metalness: 0.9 }));
   water.rotation.x = -Math.PI / 2;
   water.position.set(800, 0.04, 100);
@@ -1776,11 +1776,11 @@ const finalGate = new THREE.Group();
     b.position.set(bx, h / 2, bz);
     scene.add(b);
     SOLIDS.push({ x: bx, z: bz, r: 4 });
-    const clock = new THREE.Mesh(new THREE.CircleGeometry(1.1, 24), clockMat6);
+    const clock = new THREE.Mesh(new THREE.CircleGeometry(1.1, 48), clockMat6);
     clock.position.set(1010 + side * 8.95, 4, bz);
     clock.rotation.y = side * -Math.PI / 2;
     scene.add(clock);
-    const ring6 = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.05, 6, 24), ringMat6);
+    const ring6 = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.05, 12, 48), ringMat6);
     ring6.position.copy(clock.position);
     ring6.rotation.y = side * -Math.PI / 2;
     scene.add(ring6);
